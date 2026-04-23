@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720">
+  <g fill="#000" font-family="'Times New Roman', Georgia, serif">
+    <text x="40" y="70" font-size="26" font-style="italic">X ≈ G · F</text>
+    <text x="360" y="50" font-size="34">Σ</text>
+    <text x="500" y="90" font-size="22" font-style="italic">∇L</text>
+    <text x="620" y="140" font-size="20" font-style="italic">η → 0</text>
+
+    <text x="70" y="160" font-size="20">W ∘ X</text>
+    <text x="220" y="180" font-size="22" font-style="italic">f(x, y)</text>
+    <text x="420" y="200" font-size="26">∫</text>
+    <text x="520" y="220" font-size="18" font-style="italic">∂L/∂w</text>
+
+    <text x="50" y="270" font-size="22" font-style="italic">L · X = X<tspan font-size="14" baseline-shift="sub">L</tspan></text>
+    <text x="280" y="290" font-size="24">√</text>
+    <text x="360" y="300" font-size="20" font-style="italic">σ(z)</text>
+    <text x="540" y="320" font-size="18">ℝ<tspan font-size="12" baseline-shift="super">m×n</tspan></text>
+
+    <text x="80" y="380" font-size="18">min ‖X − GF‖<tspan font-size="12" baseline-shift="sub">F</tspan></text>
+    <text x="370" y="410" font-size="20" font-style="italic">Q ∘ X</text>
+    <text x="520" y="420" font-size="24">π</text>
+    <text x="620" y="430" font-size="20" font-style="italic">ω</text>
+
+    <text x="40" y="490" font-size="22" font-style="italic">x<tspan font-size="14" baseline-shift="sub">comp</tspan></text>
+    <text x="180" y="510" font-size="18">(p + ν) × n</text>
+    <text x="400" y="510" font-size="22">∑</text>
+    <text x="500" y="530" font-size="20" font-style="italic">a<tspan font-size="14" baseline-shift="sub">k+1</tspan></text>
+
+    <text x="60" y="590" font-size="20" font-style="italic">∇𝓛</text>
+    <text x="170" y="600" font-size="18">s = g * h</text>
+    <text x="320" y="610" font-size="22">∈ ℝ</text>
+    <text x="450" y="620" font-size="20" font-style="italic">θ<tspan font-size="14" baseline-shift="sub">t+1</tspan></text>
+
+    <text x="70" y="670" font-size="18" font-style="italic">Ax = b</text>
+    <text x="220" y="680" font-size="22">∂</text>
+    <text x="320" y="690" font-size="18" font-style="italic">sin(ωt)</text>
+    <text x="500" y="690" font-size="20" font-style="italic">e<tspan font-size="14" baseline-shift="super">-t/τ</tspan></text>
+    <text x="620" y="700" font-size="22">η</text>
+  </g>
+</svg>

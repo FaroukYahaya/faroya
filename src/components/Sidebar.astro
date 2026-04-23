@@ -1,0 +1,67 @@
+---
+import { site } from '../config/site';
+import ThemeToggle from './ThemeToggle.astro';
+---
+
+<aside class="sidebar">
+  <div class="portrait" role="img" aria-label={`${site.name} portrait`}>
+    {
+      site.portrait ? (
+        <img src={site.portrait} alt={`${site.name} portrait`} loading="eager" />
+      ) : (
+        <span class="portrait__label">[ headshot ]</span>
+      )
+    }
+  </div>
+
+  <dl class="info">
+    <div class="info__row">
+      <dt class="info__key">Affiliation</dt>
+      <dd class="info__val">
+        {
+          site.info.affiliation.href ? (
+            <a href={site.info.affiliation.href}>{site.info.affiliation.label}</a>
+          ) : (
+            site.info.affiliation.label
+          )
+        }
+      </dd>
+    </div>
+    <div class="info__row">
+      <dt class="info__key">Email</dt>
+      <dd class="info__val info__val--email">
+        <svg
+          class="info__email__icon"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect x="2" y="4" width="12" height="9" rx="1" />
+          <path d="M2.5 5l5.5 4 5.5-4" />
+        </svg>
+        <a href={site.info.email.href ?? '#'}>{site.info.email.label}</a>
+      </dd>
+    </div>
+  </dl>
+
+  <div class="sidebar__divider" aria-hidden="true"></div>
+
+  <ul class="socials">
+    {
+      site.socials.map((s) => (
+        <li>
+          <a
+            href={s.href}
+            target={s.kind === 'external' ? '_blank' : undefined}
+            rel={s.kind === 'external' ? 'noopener noreferrer' : undefined}
+          >
+            <span>{s.label}</span>
+            <span class="socials__arrow">{s.kind === 'download' ? '↓' : '↗'}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <ThemeToggle />
+</aside>

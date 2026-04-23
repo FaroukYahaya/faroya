@@ -1,0 +1,26 @@
+---
+// Inline theme resolver. Runs in <head> before body paints so there's no
+// flash of the wrong theme. Two themes: Paper (light) and Midnight (dark).
+// Default: follow the visitor's OS preference. Manual override from the
+// visible ThemeToggle button persists in localStorage (key "site-theme").
+---
+
+<script is:inline>
+  (function () {
+    try {
+      var saved = localStorage.getItem('site-theme');
+      var prefersDark =
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var theme =
+        saved === 'paper' || saved === 'midnight'
+          ? saved
+          : prefersDark
+            ? 'midnight'
+            : 'paper';
+      document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'paper');
+    }
+  })();
+</script>

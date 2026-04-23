@@ -1,0 +1,99 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { researchIntro, themes, projects } from '../data/research';
+
+const monogram = (title: string) => {
+  const words = title.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '·';
+  if (words.length === 1) return words[0][0]?.toUpperCase() ?? '·';
+  return (words[0][0] + words[1][0]).toUpperCase();
+};
+
+// Group projects under each theme. Themes with no projects are skipped.
+const grouped = themes
+  .map((theme) => ({
+    ...theme,
+    items: projects.filter((p) => p.theme === theme.id),
+  }))
+  .filter((t) => t.items.length > 0);
+
+// Visual pairing: when two adjacent themes each have a single project, render
+// them side-by-side in a two-column row. Avoids wasted whitespace and pairs
+// thematically similar single-project themes (e.g. speech + medical imaging).
+type ThemeGroup = (typeof grouped)[number];
+const rows: ThemeGroup[][] = [];
+for (let i = 0; i < grouped.length; i++) {
+  if (
+    grouped[i].items.length === 1 &&
+    grouped[i + 1] &&
+    grouped[i + 1].items.length === 1
+  ) {
+    rows.push([grouped[i], grouped[i + 1]]);
+    i++;
+  } else {
+    rows.push([grouped[i]]);
+  }
+}
+---
+
+<BaseLayout title="Research" active="research">
+  <p class="eyebrow">
+    <span>Research</span>
+    <span class="eyebrow__sep">·</span>
+    <span>Themes &amp; projects</span>
+  </p>
+
+  <h2 class="lead">Research<span class="lead__dot">.</span></h2>
+
+  <div class="prose">
+    <p set:html={researchIntro} />
+  </div>
+
+  {
+    rows.map((row) => (
+      <div class={`theme-row${row.length > 1 ? ' theme-row--paired' : ''}`}>
+        {row.map((theme) => (
+          <section class="theme-section">
+            <header class="theme-section__head">
+              <h3 class="theme-section__title">{theme.title}</h3>
+              <p class="theme-section__tags">
+                {theme.tags.map((tag, i) => (
+                  <>
+                    {i > 0 && <span class="theme-section__tags__sep"> · </span>}
+                    <span>{tag}</span>
+                  </>
+                ))}
+              </p>
+            </header>
+
+            <ul class="projects">
+              {theme.items.map((p) => (
+                <li>
+              <a class="project" href={`/research/${p.slug}`}>
+                <div class="project__thumb" aria-hidden="true">
+                  {p.thumbnail && (
+                    <img
+                      src={p.thumbnail}
+                      alt=""
+                      loading="lazy"
+                      onerror="this.remove();"
+                    />
+                  )}
+                  <span class="project__thumb__monogram">{monogram(p.title)}</span>
+                </div>
+
+                  <div class="project__body">
+                    <h4 class="project__title">{p.title}</h4>
+                    {p.period && <p class="project__meta">{p.period}</p>}
+                    <p class="project__desc">{p.description}</p>
+                  </div>
+                </a>
+              </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    ))
+  }
+</BaseLayout>

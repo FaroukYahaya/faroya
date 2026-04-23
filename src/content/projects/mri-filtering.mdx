@@ -1,0 +1,100 @@
+---
+title: Edge Finding in MRI via First-Order Derivatives
+venue: Int. J. Applied Pattern Recognition
+year: 2017
+authors:
+  - Farouk Yahaya
+tags:
+  - Medical Imaging
+  - MRI
+  - Edge Detection
+  - Numerical Derivatives
+---
+
+<div class="venue-badge">Int. J. Applied Pattern Recognition · 2017</div>
+
+<div class="callout callout--tldr">
+**TL;DR —** Classical edge detectors (Sobel, Prewitt, Scharr) approximate image derivatives by differencing adjacent pixels — a convenient but lossy shortcut. This paper proposes a **fit-then-differentiate** alternative: fit a continuous model function to the discrete image, then compute exact partial derivatives of the model analytically. Tested across five polynomial and spline families, the **bivariate cubic polynomial** consistently produces the sharpest, most interpretable edge maps — validated on both theoretical phantoms and T1-weighted brain MRI.
+</div>
+
+## The derivative problem on a discrete grid
+
+An image is a grid of intensity values. You can't truly *differentiate* it — gradients require continuity, and an image is made of isolated samples. Classical operators (Sobel, Prewitt, Scharr) sidestep this by computing finite differences between neighbouring pixels and then smoothing. It works, but it's an approximation of an approximation.
+
+<div class="callout callout--intuition">
+**Intuition.** Imagine sampling a smooth surface at integer points. Sobel asks "how different are my neighbours?" — it never asks what surface the samples actually came from. A more principled approach: first fit a continuous surface to the samples, then take the exact derivatives of that surface. The surface does the work of "imagining" what happens between pixels.
+</div>
+
+## Background — classical gradient on an image
+
+For any image $f$, the gradient at pixel $(x,y)$ is
+
+$$
+\nabla f(x,y) = \begin{bmatrix} \partial f / \partial x \\ \partial f / \partial y \end{bmatrix}, \qquad |\nabla f| = \sqrt{g_x^2 + g_y^2},
+$$
+
+with direction $\theta(x,y) = \arctan(g_y/g_x)$. All the information an edge detector needs lives in $|\nabla f|$. Classical operators compute the partials by convolving with fixed kernels — implicitly, these kernels assume a piecewise-linear interpolation between pixels and apply central or forward differences. Fast, but lossy near true edges.
+
+## A fit-then-differentiate approach
+
+Given a discrete image $f$ sampled at integer coordinates, find a continuous function $\tilde f(x,y)$ such that $\tilde f(i,j) = f(i,j)$ on the sample grid. Then the first-order derivatives (FODs) are simply the partials of $\tilde f$:
+
+$$
+f_x(x,y) = \frac{\partial \tilde f}{\partial x}, \qquad f_y(x,y) = \frac{\partial \tilde f}{\partial y}, \qquad \text{FOD} = \sqrt{f_x^2 + f_y^2}.
+$$
+
+This differs from Sobel in an important way: $\tilde f$ is a mathematical object, its partials are exact, and the quality of the "edge" is bounded only by the quality of the fit. As the model expressiveness grows, we approach the true continuous gradient of whatever real object the image samples.
+
+## Five model families
+
+Five continuous models are tested as candidates for $\tilde f$, each fitted to a $2\times2$ pixel neighbourhood:
+
+| Model | Class | Behavior |
+|:---|:---|:---|
+| **Bivariate cubic polynomial** | Polynomial | **Best overall** — smooth, interpretable |
+| Bivariate cubic B-spline | Spline | Over-smooths away from edges |
+| Bivariate quadratic B-spline | Spline | Slightly sharper than cubic B-spline |
+| Bivariate cubic Lagrange | Polynomial | Overshoots at sharp edges |
+| Bivariate linear function | Polynomial | Too smooth — misses fine structure |
+
+For the cubic polynomial, the fit on a $2\times2$ neighbourhood reduces to
+
+$$
+f(x,y) = f(0,0) + \varphi_a (a x^2 + y) + \varphi_b (b y^2 - x) + \varphi_{ab}\,(a x^2 y + b y^2 x),
+$$
+
+where $\varphi_a, \varphi_b, \varphi_{ab}$ are linear combinations of the four corner pixel values. Partials in $x$ and $y$ are then trivial to compute in closed form.
+
+## Theoretical validation
+
+Four $129\times129$ phantoms (a smooth gradient, a centered square, a delta impulse, and a smoothed square) are used to probe the method's behavior. For each, the FOD is computed two ways:
+
+- **Direction-wise partials** ($f_x$, $f_y$) — shown as separate gradient maps.
+- **Magnitude** — the square-root-of-sum-of-squares, plotted as an edge map.
+
+The cubic polynomial FOD correctly captures every structure in these phantoms, including the subtle "edge halo" around the centered square that other polynomial and spline models miss. The delta impulse cleanly reproduces the anti-symmetric response expected of a first derivative.
+
+## Application: brain MRI
+
+Applied to T1-weighted human brain scans, the cubic polynomial FOD produces clean, medically-interpretable edge contours along tissue boundaries — gray/white matter, ventricle walls, the skull. Contours remain sharp where Sobel blurs them, and don't overshoot into ringing artefacts as the higher-order Lagrange model does. The edge maps have a natural use in downstream segmentation or registration pipelines.
+
+## Resources
+
+<ul class="resource-links">
+  <li>📄 <strong>Journal article:</strong> Int. J. Applied Pattern Recognition, vol. 4, no. 3, pp. 226–245 (2017). Inderscience Publishers.</li>
+</ul>
+
+### BibTeX
+
+```bibtex
+@article{yahaya2017edge,
+  author    = {Yahaya, Farouk},
+  title     = {Edge finding in magnetic resonance imaging applications: the calculation of the first-order derivative of two-dimensional images},
+  journal   = {International Journal of Applied Pattern Recognition},
+  volume    = {4},
+  number    = {3},
+  pages     = {226--245},
+  year      = {2017},
+  publisher = {Inderscience Publishers}
+}
+```

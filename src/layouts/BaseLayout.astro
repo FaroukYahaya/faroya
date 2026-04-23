@@ -1,0 +1,55 @@
+---
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+import ThemeScript from '../components/ThemeScript.astro';
+import TopBar from '../components/TopBar.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Footer from '../components/Footer.astro';
+import MathBackground from '../components/MathBackground.astro';
+import { site } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: 'home' | 'teaching' | 'research' | 'publications' | 'blog';
+}
+
+const { title, description, active = 'home' } = Astro.props;
+
+const pageTitle = title ? `${title} — ${site.name}` : site.name;
+const pageDescription =
+  description ?? `${site.name} — ${site.role}, ${site.roleSubtitle}.`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={pageDescription} />
+    <title>{pageTitle}</title>
+
+    <ThemeScript />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+  </head>
+  <body>
+    <MathBackground opacity={0.9} />
+    <div class="page">
+      <TopBar active={active} />
+      <div class="shell">
+        <Sidebar />
+        <main class="main">
+          <slot />
+        </main>
+      </div>
+      <Footer />
+    </div>
+  </body>
+</html>

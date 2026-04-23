@@ -1,0 +1,120 @@
+---
+title: In-Situ Calibration of Cross-Sensitive Mobile Sensors
+venue: ICASSP 2021
+year: 2021
+doi: "10.1109/ICASSP39728.2021.9414742"
+hal: https://hal.science/hal-03126481
+authors:
+  - Olivier Vu Thanh
+  - Matthieu Puigt
+  - Farouk Yahaya
+  - Gilles Delmaire
+  - Gilles Roussel
+tags:
+  - Sensor Calibration
+  - Informed NMF
+  - Air Quality Monitoring
+  - Mobile Crowd-Sensing
+---
+
+<div class="venue-badge">ICASSP 2021 · pp. 3515–3519</div>
+
+<div class="callout callout--tldr">
+**TL;DR —** Low-cost mobile air-quality sensors are cheap and easy to deploy — but they drift over time, and many are *cross-sensitive* (an "NO₂ sensor" also responds partially to O₃, and vice versa). Classical calibration fails because ground truth is sparse in the wild. We revisit in-situ calibration as an **informed semi-NMF with missing entries**, and introduce **F-IN-Cal** — a Nesterov-accelerated solver that calibrates heterogeneous sensor arrays using just occasional meetings with reference instruments. Dramatic speedup over the multiplicative-update baseline at the same accuracy.
+</div>
+
+## Why mobile air-quality sensing drifts
+
+Monitoring air quality at city scale used to mean deploying a handful of expensive reference stations. Each station is highly accurate but the spatial coverage is terrible — local pollution hotspots go unnoticed. **Low-cost sensors (LCS)** change the economics: hundreds of them riding on postal vans, bikes, or buses give dense coverage.
+
+The catch is that LCS drift. Temperature, humidity, and simply time degrade the response curve. Worse, many LCS are *cross-sensitive*: a sensor advertised as measuring NO₂ often responds partially to ozone, and an ozone sensor responds partially to NO₂. Each deployed sensor therefore needs its own calibration, redone periodically.
+
+<div class="callout callout--intuition">
+**Intuition.** You can't solve this by hauling each sensor back to the lab every month — that defeats the whole point of a cheap, always-on network. You need **in-situ calibration**: a sensor gets calibrated by occasionally being close in space and time to a trusted reference. The question is how to turn those sparse "meetings" into a full calibration model for every sensor in the array.
+</div>
+
+## Rendezvous and scenes
+
+Two definitions frame the problem:
+
+- **Rendezvous** — a spatio-temporal vicinity between two sensors. If two sensors are close enough in space and close enough in time, their readings should agree (modulo each one's own calibration offset). A rendezvous is the only moment at which we can compare them.
+- **Scene** — a discretized area observed over a time interval. Each cell is a spatio-temporal pixel. Two sensors in the same cell share a rendezvous; otherwise they see different cells and there's no direct way to compare.
+
+A row of the observation matrix $X^k$ is one spatial pixel of the scene; a column is one sensor. Cells with no sensor passing through are missing.
+
+## The cross-sensitivity complication
+
+Previous work assumed each sensor measures exactly one physical variable plus noise. In reality, the $k$-th sensor's reading obeys an affine model in *several* variables:
+
+$$
+x^k \approx f_0^k + \sum_{i=1}^{p} f_i^k \cdot g_i
+$$
+
+where $g_1, \ldots, g_p$ are the true physical variables present in the scene (NO₂, O₃, CO, …) and $(f_0^k, f_1^k, \ldots, f_p^k)$ are the sensor's own offset and gain coefficients. An ideal mono-variable sensor has $f_1^k = 1$ and all other $f_i^k = 0$; a cross-sensitive sensor has several non-zero $f_i^k$.
+
+## Calibration as an informed NMF
+
+Stack readings so rows are pixels and columns are sensors. With $\mathbf{G}$ holding the true concentrations and $\mathbf{F}^k$ holding sensor-$k$'s calibration coefficients:
+
+$$
+X^k_\text{theo} \approx \mathbf{G} \cdot \mathbf{F}^k, \qquad X_\text{theo} \approx \mathbf{G} \cdot \mathbf{F}.
+$$
+
+That's a structured matrix factorization — nonnegative (concentrations and gains are ≥ 0), with **missing entries** (not every sensor visits every pixel), and with some *known* values (the reference sensors pin rows of $\mathbf{F}$ to the identity). This is the "informed" part: part of the factorization is fixed a priori.
+
+With a binary confidence mask $W$ (1 on observed pixel–sensor pairs, 0 on missing ones) and the known values absorbed via split matrices $\Phi_\mathbf{G}, \Delta_\mathbf{G}, \Phi_\mathbf{F}, \Delta_\mathbf{F}$, the calibration problem becomes
+
+$$
+\min_{\mathbf{G},\mathbf{F} \geq 0}\ \tfrac{1}{2}\,\|W \circ (X - \mathbf{G}\cdot\mathbf{F})\|_F^2
+\;\; \text{s.t.} \;\; \mathbf{G} = \Phi_\mathbf{G} + \Delta_\mathbf{G},\; \mathbf{F} = \Phi_\mathbf{F} + \Delta_\mathbf{F}.
+$$
+
+<div class="callout callout--insight">
+**Key insight.** Blind calibration is an informed NMF. The physical scene $\mathbf{G}$ and the per-sensor calibration $\mathbf{F}$ fall out of the same factorization. Rendezvous data supplies partial observations; known reference-sensor parameters supply the informed part; missing entries are handled by the mask $W$.
+</div>
+
+## F-IN-Cal: Nesterov-accelerated informed NMF
+
+The existing **IN-Cal** method solves this objective with multiplicative updates — simple but notoriously slow to converge, especially as the scene grows. For a city-scale network with hundreds of pixels and dozens of sensors per array, convergence becomes the bottleneck.
+
+We propose **F-IN-Cal**: same informed-NMF objective, same EM framework (E-step fills missing entries with the current $\mathbf{G}\cdot\mathbf{F}$, M-step updates the factors), but the M-step uses **Nesterov-accelerated projected gradients** instead of multiplicative updates. At every inner iteration the update picks the optimal momentum step along the gradient direction, yielding order-of-magnitude faster convergence on the same problem.
+
+## Results
+
+Three scenarios of increasing scale:
+
+| Scenario | Pixels $n$ | Sensors $m$ | Vars/sensor $p$ | References |
+|:---|---:|---:|---:|---:|
+| (a) | 100 | 25 | 1 | 4 |
+| (b) | 100 | 25 | 2 | 4 |
+| (c) | 400 | 100 | 2 | 10 |
+
+In each case, IN-Cal and F-IN-Cal are given the same compute budget (the same CPU time) and the same initialization, with 20 repeated simulations to estimate medians and envelopes.
+
+**Scenario (a)** — easy regime, 1 variable per sensor, no cross-sensitivity. Both methods converge to median RMSE ≈ 10⁻¹² in under 2 s. F-IN-Cal is marginally faster.
+
+**Scenario (b)** — 2 cross-sensitive variables per sensor. IN-Cal's multiplicative updates slow to a crawl; after 30 s it sits at RMSE ≈ 1.3 × 10⁻³. F-IN-Cal reaches 10⁻¹² in about 15 s — a **30× reduction in error at the same budget**, or equivalently half the time for the same RMSE.
+
+**Scenario (c)** — 400 pixels × 100 sensors, 10 reference arrays. After 60 s, IN-Cal is barely at RMSE = 0.08 and still decreasing slowly. F-IN-Cal reaches ~10⁻¹² — the same accuracy gap as scenario (b), this time at a scale where IN-Cal is effectively unusable.
+
+Two takeaways: (1) the Nesterov M-step is essential once cross-sensitivity enters the model, and (2) F-IN-Cal scales cleanly as the scene grows, which is the regime that matters for real deployments.
+
+## Resources
+
+<ul class="resource-links">
+  <li>📄 <strong>Paper (IEEE Xplore):</strong> <a href="https://doi.org/10.1109/ICASSP39728.2021.9414742">doi:10.1109/ICASSP39728.2021.9414742</a></li>
+  <li>📦 <strong>Preprint (HAL):</strong> <a href="https://hal.science/hal-03126481">hal-03126481</a></li>
+</ul>
+
+### BibTeX
+
+```bibtex
+@inproceedings{vuthanh2021situ,
+  author    = {Vu Thanh, Olivier and Puigt, Matthieu and Yahaya, Farouk and Delmaire, Gilles and Roussel, Gilles},
+  title     = {In Situ Calibration of Cross-Sensitive Sensors in Mobile Sensor Arrays Using Fast Informed Non-Negative Matrix Factorization},
+  booktitle = {ICASSP 2021 - IEEE International Conference on Acoustics, Speech and Signal Processing},
+  year      = {2021},
+  pages     = {3515--3519},
+  doi       = {10.1109/ICASSP39728.2021.9414742}
+}
+```

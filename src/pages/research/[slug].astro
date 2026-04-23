@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { projects, themes } from '../../data/research';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  // Pull any MDX/MD write-ups from the `projects` content collection.
+  const entries = await getCollection('projects').catch(() => []);
+  const byId = new Map(entries.map((e) => [e.id, e]));
+
+  return projects.map((p) => ({
+    params: { slug: p.slug },
+    props: { project: p, entry: byId.get(p.slug) ?? null },
+  }));
+}
+
+const { project, entry } = Astro.props;
+const theme = themes.find((t) => t.id === project.theme);
+
+// If an MDX file exists, render its body. Otherwise we just show the short
+// description from the projects data.
+const Content = entry ? (await render(entry)).Content : null;
+
+const monogram = (title: string) => {
+  const words = title.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '·';
+  if (words.length === 1) return words[0][0]?.toUpperCase() ?? '·';
+  return (words[0][0] + words[1][0]).toUpperCase();
+};
+---
+
+<BaseLayout title={project.title} description={project.description} active="research">
+  <p class="eyebrow">
+    <span><a href="/research" class="eyebrow__link">Research</a></span>
+    {
+      theme && (
+        <>
+          <span class="eyebrow__sep">·</span>
+          <span>{theme.title}</span>
+        </>
+      )
+    }
+  </p>
+
+  <div class="project-detail__hero">
+    <div class="project-detail__thumb" aria-hidden="true">
+      {
+        project.thumbnail && (
+          <img
+            src={project.thumbnail}
+            alt=""
+            loading="eager"
+            onerror="this.remove();"
+          />
+        )
+      }
+      <span class="project-detail__thumb__monogram">{monogram(project.title)}</span>
+    </div>
+
+    <div class="project-detail__hero__body">
+      <h1 class="project-detail__title">{project.title}</h1>
+      {project.period && <p class="project-detail__meta">{project.period}</p>}
+      {
+        theme && (
+          <p class="project-detail__tags">
+            {theme.tags.map((tag, i) => (
+              <>
+                {i > 0 && <span class="theme-section__tags__sep"> · </span>}
+                <span>{tag}</span>
+              </>
+            ))}
+          </p>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    Content ? (
+      <article class="project-detail__body">
+        <Content />
+      </article>
+    ) : (
+      <div class="prose project-detail__prose">
+        <p>{project.description}</p>
+      </div>
+    )
+  }
+
+  <p class="project-detail__back">
+    <a href="/research">← Back to Research</a>
+  </p>
+</BaseLayout>

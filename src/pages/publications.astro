@@ -1,0 +1,210 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { publications, generateBibTeX } from '../data/publications';
+import type { Publication } from '../data/publications';
+
+// Initial sort: year descending (most recent first). Secondary: cited-by desc
+// so that papers within the same year are also sensibly ordered.
+const sorted = [...publications].sort((a, b) => {
+  if (b.year !== a.year) return b.year - a.year;
+  return (b.citedBy ?? 0) - (a.citedBy ?? 0);
+});
+
+const totalCitations = publications.reduce((sum, p) => sum + (p.citedBy ?? 0), 0);
+
+const renderAuthor = (a: string) =>
+  a.startsWith('**') && a.endsWith('**')
+    ? `<span class="pub-authors__me">${a.slice(2, -2)}</span>`
+    : a;
+
+const resolveBibtex = (pub: Publication): { kind: 'url' | 'inline'; value: string } => {
+  const b = pub.links?.bibtex;
+  if (b && /^https?:\/\//i.test(b)) return { kind: 'url', value: b };
+  if (b) return { kind: 'inline', value: b };
+  return { kind: 'inline', value: generateBibTeX(pub) };
+};
+
+// Scholar-style: the title is a link to the canonical source. Prefer DOI,
+// then the direct PDF, then the arXiv abstract page.
+const pickTitleHref = (pub: Publication): string | null =>
+  pub.links?.doi ?? pub.links?.pdf ?? pub.links?.arxiv ?? null;
+---
+
+<BaseLayout title="Publications" active="publications">
+  <p class="eyebrow">
+    <span>Publications</span>
+  </p>
+
+  <h2 class="lead">Publications<span class="lead__dot">.</span></h2>
+
+  <div class="prose">
+    <p>
+      Papers and preprints. For the most current list see my
+      <a href="https://scholar.google.com/citations?user=p8zrh5gAAAAJ&hl=en&authuser=1"
+        >Google Scholar</a
+      >
+      profile.
+    </p>
+  </div>
+
+  <p class="pub-stats">
+    <span>{publications.length} papers</span>
+    <span class="pub-stats__sep">·</span>
+    <span>{totalCitations} citations</span>
+  </p>
+
+  <div class="pub-header" role="group" aria-label="Sort publications">
+    <span class="pub-header__title">Title</span>
+    <button class="pub-header__sort" type="button" data-sort="citedBy">Cited by</button>
+    <button class="pub-header__sort is-active" type="button" data-sort="year">Year</button>
+  </div>
+
+  <ul class="pub-list" id="pub-list">
+    {
+      sorted.map((pub) => {
+        const bib = resolveBibtex(pub);
+        const titleHref = pickTitleHref(pub);
+        return (
+          <li class="pub-item" data-year={pub.year} data-cited-by={pub.citedBy ?? 0}>
+            <div class="pub-item__main">
+              <h3 class="pub-title">
+                {titleHref ? (
+                  <a href={titleHref} target="_blank" rel="noopener">{pub.title}</a>
+                ) : (
+                  pub.title
+                )}
+              </h3>
+              <p class="pub-authors" set:html={pub.authors.map(renderAuthor).join(', ')} />
+              <p class="pub-venue">{pub.venue}</p>
+              <div class="pub-links">
+                {pub.links?.pdf && (
+                  <a class="pub-link" data-kind="pdf" href={pub.links.pdf} target="_blank" rel="noopener">
+                    <svg class="pub-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M9 1.5H3.5a1 1 0 0 0-1 1V13.5a1 1 0 0 0 1 1H12.5a1 1 0 0 0 1-1V6L9 1.5z" />
+                      <path d="M9 1.5V6h4.5" />
+                    </svg>
+                    <span>PDF</span>
+                  </a>
+                )}
+                {pub.links?.arxiv && (
+                  <a class="pub-link" data-kind="arxiv" href={pub.links.arxiv} target="_blank" rel="noopener">
+                    <svg class="pub-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M2 3.5h12M2 8h12M2 12.5h12" />
+                    </svg>
+                    <span>arXiv</span>
+                  </a>
+                )}
+                {pub.links?.doi && (
+                  <a class="pub-link" data-kind="doi" href={pub.links.doi} target="_blank" rel="noopener">
+                    <svg class="pub-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M12 9v3.5a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H7" />
+                      <path d="M10 2h4v4" />
+                      <path d="M14 2L7.5 8.5" />
+                    </svg>
+                    <span>DOI</span>
+                  </a>
+                )}
+                {pub.links?.code && (
+                  <a class="pub-link" data-kind="code" href={pub.links.code} target="_blank" rel="noopener">
+                    <svg class="pub-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M5.5 4L2 8l3.5 4" />
+                      <path d="M10.5 4L14 8l-3.5 4" />
+                    </svg>
+                    <span>Code</span>
+                  </a>
+                )}
+                {bib.kind === 'url' ? (
+                  <a class="pub-link" data-kind="bibtex" href={bib.value} target="_blank" rel="noopener">
+                    <svg class="pub-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M5.5 2.5a1.5 1.5 0 0 0-1.5 1.5V6A1.5 1.5 0 0 1 2.5 7.5 1.5 1.5 0 0 1 4 9v2a1.5 1.5 0 0 0 1.5 1.5" />
+                      <path d="M10.5 2.5a1.5 1.5 0 0 1 1.5 1.5V6a1.5 1.5 0 0 0 1.5 1.5A1.5 1.5 0 0 0 12 9v2a1.5 1.5 0 0 1-1.5 1.5" />
+                    </svg>
+                    <span>BibTeX</span>
+                  </a>
+                ) : (
+                  <button class="pub-link pub-link--btn" data-kind="bibtex" type="button" data-bibtex={bib.value}>
+                    <svg class="pub-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M5.5 2.5a1.5 1.5 0 0 0-1.5 1.5V6A1.5 1.5 0 0 1 2.5 7.5 1.5 1.5 0 0 1 4 9v2a1.5 1.5 0 0 0 1.5 1.5" />
+                      <path d="M10.5 2.5a1.5 1.5 0 0 1 1.5 1.5V6a1.5 1.5 0 0 0 1.5 1.5A1.5 1.5 0 0 0 12 9v2a1.5 1.5 0 0 1-1.5 1.5" />
+                    </svg>
+                    <span class="pub-link__label">BibTeX</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            <aside class="pub-cited">
+              <span class="pub-cited__count">{pub.citedBy ?? 0}</span>
+            </aside>
+            <aside class="pub-year-col">
+              <span class="pub-year-col__val">{pub.year}</span>
+            </aside>
+          </li>
+        );
+      })
+    }
+  </ul>
+</BaseLayout>
+
+<script is:inline>
+  /* Publications page — BibTeX copy + client-side sort. */
+  (function () {
+    // BibTeX copy-to-clipboard
+    document.addEventListener('click', function (ev) {
+      var target = ev.target instanceof Element ? ev.target.closest('.pub-link--btn') : null;
+      if (!target) return;
+      var bib = target.getAttribute('data-bibtex');
+      if (!bib) return;
+      navigator.clipboard
+        .writeText(bib)
+        .then(function () {
+          var label = target.querySelector('.pub-link__label');
+          if (!label) return;
+          var original = label.textContent;
+          label.textContent = 'Copied!';
+          target.classList.add('is-copied');
+          setTimeout(function () {
+            label.textContent = original;
+            target.classList.remove('is-copied');
+          }, 1400);
+        })
+        .catch(function () {});
+    });
+
+    // Sort buttons — Year / Cited by
+    var list = document.getElementById('pub-list');
+    if (!list) return;
+    var buttons = document.querySelectorAll('.pub-header__sort');
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var sort = btn.getAttribute('data-sort');
+        buttons.forEach(function (b) {
+          b.classList.remove('is-active');
+        });
+        btn.classList.add('is-active');
+        var items = Array.prototype.slice.call(list.children);
+        items.sort(function (a, b) {
+          if (sort === 'year') {
+            var ay = parseInt(a.getAttribute('data-year') || '0', 10);
+            var by = parseInt(b.getAttribute('data-year') || '0', 10);
+            if (by !== ay) return by - ay;
+            return (
+              parseInt(b.getAttribute('data-cited-by') || '0', 10) -
+              parseInt(a.getAttribute('data-cited-by') || '0', 10)
+            );
+          } else {
+            var ac = parseInt(a.getAttribute('data-cited-by') || '0', 10);
+            var bc = parseInt(b.getAttribute('data-cited-by') || '0', 10);
+            if (bc !== ac) return bc - ac;
+            return (
+              parseInt(b.getAttribute('data-year') || '0', 10) -
+              parseInt(a.getAttribute('data-year') || '0', 10)
+            );
+          }
+        });
+        items.forEach(function (item) {
+          list.appendChild(item);
+        });
+      });
+    });
+  })();
+</script>

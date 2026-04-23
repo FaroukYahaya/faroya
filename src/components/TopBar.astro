@@ -1,0 +1,35 @@
+---
+import { site } from '../config/site';
+
+interface Props {
+  active?: 'home' | 'teaching' | 'research' | 'publications' | 'blog';
+}
+
+const { active = 'home' } = Astro.props;
+
+const navItems: Array<{ key: Props['active']; label: string; href: string }> = [
+  { key: 'home', label: 'Home', href: '/' },
+  { key: 'teaching', label: 'Teaching', href: '/teaching' },
+  { key: 'research', label: 'Research', href: '/research' },
+  { key: 'publications', label: 'Publications', href: '/publications' },
+  { key: 'blog', label: 'Blog', href: '/blog' },
+];
+---
+
+<header class="topbar">
+  <a href="/" class="topbar__mark">
+    <span class="topbar__name">
+      {site.name}{site.credential ? `, ${site.credential}` : ''}
+    </span>
+    <span class="topbar__role">{site.role}</span>
+  </a>
+  <nav class="topnav" aria-label="Primary">
+    {
+      navItems.map((item) => (
+        <a href={item.href} class={item.key === active ? 'is-active' : ''}>
+          {item.label}
+        </a>
+      ))
+    }
+  </nav>
+</header>

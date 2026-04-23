@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { teachingIntro, courses } from '../data/teaching';
+import type { Course } from '../data/teaching';
+
+// Group courses by academic year, newest first.
+const byYear = courses.reduce<Record<string, Course[]>>((acc, c) => {
+  (acc[c.year] ??= []).push(c);
+  return acc;
+}, {});
+
+const years = Object.keys(byYear).sort((a, b) => b.localeCompare(a));
+---
+
+<BaseLayout title="Teaching" active="teaching">
+  <p class="eyebrow">
+    <span>Teaching</span>
+    <span class="eyebrow__sep">·</span>
+    <span>Courses &amp; supervision</span>
+  </p>
+
+  <h2 class="lead">Teaching<span class="lead__dot">.</span></h2>
+
+  <div class="prose">
+    <p set:html={teachingIntro} />
+  </div>
+
+  <hr class="section-rule" />
+
+  {
+    years.map((year) => (
+      <section class="teach-year">
+        <h3 class="teach-year__title">{year}</h3>
+
+        <ul class="courses">
+          {byYear[year].map((c) => {
+            // Merge institution / ECTS / collaborator / technologies into
+            // one dot-separated mono-caps meta line.
+            const metaParts: string[] = [c.institution];
+            if (c.ects) metaParts.push(`${c.ects} ECTS`);
+            if (c.coInstructor) metaParts.push(`with ${c.coInstructor}`);
+            if (c.technologies) metaParts.push(...c.technologies);
+            return (
+              <li class={`course${c.featured ? ' course--featured' : ''}`}>
+                <h4 class="course__title">
+                  {c.title}
+                  {c.featured && <span class="course__star" aria-hidden="true">★</span>}
+                </h4>
+                <p class="course__meta">
+                  {metaParts.map((p, i) => (
+                    <>
+                      {i > 0 && <span class="course__meta__sep"> · </span>}
+                      <span>{p}</span>
+                    </>
+                  ))}
+                </p>
+                {c.description && <p class="course__desc">{c.description}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

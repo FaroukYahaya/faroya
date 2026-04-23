@@ -1,0 +1,54 @@
+---
+title: Glottal Inverse Filtering for Pathological Speech
+year: 2024
+tags:
+  - Speech Processing
+  - Glottal Inverse Filtering
+  - Source Separation
+  - Clinical Voice Analysis
+---
+
+<div class="venue-badge">Postdoctoral research · INRIA Bordeaux · ongoing</div>
+
+<div class="callout callout--tldr">
+**TL;DR —** Human voice is produced by a sound *source* (the glottis) passed through a *filter* (the vocal tract). Separating the two from a recorded voice signal — **glottal inverse filtering** — is a classic problem whose solutions break down on pathological voices, which are exactly the cases where the glottal component carries the most clinically useful information. This is ongoing research.
+</div>
+
+## The source–filter model of speech
+
+Every vowel you make starts at the glottis. The vocal folds vibrate, producing a roughly periodic pulse train — the **glottal excitation**. That pulse travels up the vocal tract (pharynx, mouth, lips), which acts as a linear time-varying filter shaping the spectrum into the vowel sounds we perceive.
+
+Mathematically, a sustained voiced sound $s(t)$ factors approximately as a convolution:
+
+$$
+s(t) = g(t) \ast h(t)
+$$
+
+where $g(t)$ is the glottal source and $h(t)$ is the vocal-tract impulse response. Equivalently, in the frequency domain the spectrum of $s$ is the product of the spectra of $g$ and $h$.
+
+<div class="callout callout--intuition">
+**Intuition.** Think of a violin. The bow excites the string — that's the source. The body of the violin resonates the string's vibration — that's the filter. Two different violins with the same bowing sound different because the filters differ. Two different bow strokes on the same violin also sound different, because the source changed. Your voice works the same way: source × filter.
+</div>
+
+## Why inverse filtering?
+
+The *forward* direction is easy: given $g$ and $h$, synthesize $s$. The *inverse* is the hard one: given a recorded $s$, recover $g$ and $h$ separately.
+
+That separation matters clinically. Many voice pathologies — **Parkinson's disease**, vocal fold paralysis, laryngeal cancer, spasmodic dysphonia — manifest primarily in the glottal source, not in the vocal tract. A clinician listening to a patient often cannot tell from the acoustic signal alone which component is degraded. An algorithm that cleanly separates the two enables concrete downstream tasks:
+
+- Extract **glottal features** (open quotient, return quotient, spectral tilt) correlated with disease severity.
+- Track **progression over time** from routine remote recordings, without requiring a specialist consultation each visit.
+- **Classify sub-types** of dysphonia that share a surface acoustic signature but differ in glottal behavior.
+
+## Why it's hard
+
+Several structural difficulties make inverse filtering genuinely ill-posed:
+
+- **Convolutional mixing**. Source and filter multiply in the frequency domain, and without extra assumptions the factorization is not unique — different $(g, h)$ pairs can produce the same $s$.
+- **Noise and non-lab conditions**. Clinical recordings happen in consultation rooms, not sound booths. Real-world speech carries environmental noise, room reverberation, and microphone variability.
+- **Broken assumptions on pathological voices**. Classical inverse-filtering methods assume a "standard" glottal pulse shape. That shape doesn't exist when the vocal folds fail to close properly, or close asymmetrically, or tremble — which is precisely the regime of clinical interest.
+- **Non-stationarity**. The vocal tract's impulse response changes continuously, even within a single phoneme. Methods that assume a stationary $h$ on the analysis window are walking a tightrope.
+
+## Ongoing work
+
+This is the focus of my postdoctoral research at INRIA Bordeaux — developing factorization-based and signal-processing approaches that stay well-behaved under clinical recording conditions and pathological source characteristics, and that produce features useful to downstream diagnostic pipelines. More on this soon.

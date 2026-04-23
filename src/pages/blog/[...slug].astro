@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog').catch(() => []);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const fmt = (d: Date) =>
+  d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+const words = (post.body ?? '').trim().split(/\s+/).filter(Boolean).length;
+const mins = Math.max(1, Math.round(words / 220));
+---
+
+<BaseLayout title={post.data.title} description={post.data.excerpt} active="blog">
+  <article class="post">
+    <p class="post__meta">
+      <span>{fmt(post.data.date)}</span>
+      <span class="post__meta__sep">·</span>
+      <span>{mins} min read</span>
+    </p>
+    <h1 class="post__title">{post.data.title}</h1>
+    <div class="post__body">
+      <Content />
+    </div>
+    <p class="post__back">
+      <a href="/blog">← Back to blog</a>
+    </p>
+  </article>
+</BaseLayout>

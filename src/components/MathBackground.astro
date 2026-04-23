@@ -1,0 +1,172 @@
+---
+/**
+ * MathBackground — clean, restrained decorative backdrop.
+ *
+ * Three very light layers:
+ *   Layer 1  fine blueprint grid (graph-paper lines)
+ *   Layer 2  one large, very faint ghost symbol as a focal anchor
+ *   Layer 3  five iconic equations, KaTeX-rendered, evenly distributed
+ *
+ * No galaxy dots, no geometric clutter, no scattered Greek letters.
+ * Everything adopts the theme's ink color via currentColor on the root.
+ */
+import katex from 'katex';
+
+interface Props {
+  opacity?: number;
+}
+
+const { opacity = 1 } = Astro.props;
+
+/* Seeded PRNG — deterministic shuffle each build. */
+function mulberry32(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* 14 iconic higher-math equations. `size` is the render font-size in px —
+   hero equations (Euler, Schrödinger, Einstein) read a touch larger. */
+const equations: Array<{
+  id: string;
+  tex: string;
+  size: number;
+  opacity: number;
+}> = [
+  { id: 'eq-schrodinger', tex: 'i\\hbar\\,\\partial_t\\Psi = \\hat{H}\\Psi', size: 20, opacity: 0.4 },
+  { id: 'eq-fourier', tex: '\\hat{f}(\\omega) = \\int_{-\\infty}^{\\infty} f(t)\\,e^{-i\\omega t}\\,dt', size: 17, opacity: 0.36 },
+  { id: 'eq-einstein', tex: 'G_{\\mu\\nu} + \\Lambda g_{\\mu\\nu} = 8\\pi T_{\\mu\\nu}', size: 19, opacity: 0.38 },
+  { id: 'eq-basel', tex: '\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}', size: 20, opacity: 0.38 },
+  { id: 'eq-gaussian', tex: '\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}', size: 18, opacity: 0.36 },
+  { id: 'eq-heisenberg', tex: '\\Delta x\\,\\Delta p \\geq \\tfrac{\\hbar}{2}', size: 19, opacity: 0.38 },
+  { id: 'eq-maxwell', tex: '\\nabla \\times \\mathbf{B} = \\mu_0\\varepsilon_0\\,\\partial_t\\mathbf{E}', size: 17, opacity: 0.34 },
+  { id: 'eq-stokes', tex: '\\int_S (\\nabla\\times\\mathbf{F})\\cdot d\\mathbf{S} = \\oint_{\\partial S} \\mathbf{F}\\cdot d\\mathbf{r}', size: 16, opacity: 0.34 },
+  { id: 'eq-euler-lagrange', tex: '\\frac{d}{dt}\\frac{\\partial L}{\\partial \\dot{q}} = \\frac{\\partial L}{\\partial q}', size: 17, opacity: 0.36 },
+  { id: 'eq-bayes', tex: 'P(A \\mid B) = \\dfrac{P(B \\mid A)\\,P(A)}{P(B)}', size: 17, opacity: 0.36 },
+  { id: 'eq-zeta', tex: '\\zeta(s) = \\prod_{p} \\dfrac{1}{1 - p^{-s}}', size: 18, opacity: 0.36 },
+  { id: 'eq-euler', tex: 'e^{i\\pi} + 1 = 0', size: 24, opacity: 0.5 },
+  { id: 'eq-cauchy', tex: 'f(a) = \\dfrac{1}{2\\pi i}\\oint_{\\gamma} \\dfrac{f(z)}{z-a}\\,dz', size: 16, opacity: 0.34 },
+  { id: 'eq-dirac', tex: '(i\\gamma^\\mu\\partial_\\mu - m)\\Psi = 0', size: 18, opacity: 0.38 },
+
+  // Programming / CS artifacts — rendered in the same KaTeX stream so they
+  // match the typography. Big-O, master theorem, Fibonacci recurrence,
+  // quantifier, lambda-calculus reduction, and a Haskell-ish type signature.
+  { id: 'eq-bigo', tex: '\\mathcal{O}(n \\log n)', size: 20, opacity: 0.4 },
+  { id: 'eq-master', tex: 'T(n) = 2\\,T\\!\\left(\\tfrac{n}{2}\\right) + \\mathcal{O}(n)', size: 17, opacity: 0.38 },
+  { id: 'eq-fib', tex: 'F_n = F_{n-1} + F_{n-2}', size: 18, opacity: 0.38 },
+  { id: 'eq-quant', tex: '\\forall \\varepsilon > 0,\\ \\exists\\, \\delta > 0', size: 16, opacity: 0.34 },
+  { id: 'eq-lambda', tex: '(\\lambda x.\\,x+1)\\,3 \\;\\Rightarrow\\; 4', size: 17, opacity: 0.36 },
+  { id: 'eq-map', tex: '\\mathtt{map} : (\\alpha \\to \\beta) \\to [\\alpha] \\to [\\beta]', size: 15, opacity: 0.34 },
+];
+
+/* Scatter positions via grid-jitter: divide the 680×480 canvas into a
+   4-row × 4-col grid (16 cells). Shuffle the cells, assign one equation
+   per cell, then jitter inside the cell so placement reads random rather
+   than grid-aligned. Guarantees spacing (no collisions between equations)
+   while feeling scattered. */
+const rng = mulberry32(3541);
+const COLS = 5;
+const ROWS = 4;
+const cells: Array<[number, number]> = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push([r, c]);
+for (let i = cells.length - 1; i > 0; i--) {
+  const j = Math.floor(rng() * (i + 1));
+  [cells[i], cells[j]] = [cells[j], cells[i]];
+}
+const cellW = 680 / COLS; // 170
+const cellH = 480 / ROWS; // 120
+
+const renderedEqs = equations.map((e, i) => {
+  const [row, col] = cells[i];
+  // Jitter: ±35% of cell dimensions, biased toward cell top-left
+  const jitterX = (rng() - 0.5) * cellW * 0.6;
+  const jitterY = (rng() - 0.5) * cellH * 0.6;
+  const top = row * cellH + cellH * 0.35 + jitterY;
+  const left = col * cellW + cellW * 0.18 + jitterX;
+  return {
+    ...e,
+    top: Math.max(5, Math.min(460, top)),
+    left: Math.max(5, Math.min(650, left)),
+    html: katex.renderToString(e.tex, { throwOnError: false, displayMode: false }),
+  };
+});
+---
+
+<div class="math-bg" style={`opacity: ${opacity};`}>
+  <svg
+    class="math-bg__svg"
+    viewBox="0 0 680 480"
+    preserveAspectRatio="xMidYMid slice"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <defs>
+      <!-- Minor grid — thin lines every 44 units -->
+      <pattern id="gridMinor" width="44" height="44" patternUnits="userSpaceOnUse">
+        <path d="M 44 0 L 0 0 0 44" fill="none" stroke="currentColor"
+              stroke-width="0.35" opacity="0.18" />
+      </pattern>
+      <!-- Major grid — slightly heavier every 220 units (5 minor cells) -->
+      <pattern id="gridMajor" width="220" height="220" patternUnits="userSpaceOnUse">
+        <path d="M 220 0 L 0 0 0 220" fill="none" stroke="currentColor"
+              stroke-width="0.55" opacity="0.22" />
+      </pattern>
+    </defs>
+
+    <!-- Grid layers -->
+    <rect width="680" height="480" fill="url(#gridMinor)" />
+    <rect width="680" height="480" fill="url(#gridMajor)" />
+
+    <!-- One ghost ∇ as a single focal anchor, very faint -->
+    <text x="540" y="350" font-family="Georgia, 'Times New Roman', serif"
+          font-size="220" text-anchor="middle" fill="currentColor" opacity="0.05">∇</text>
+  </svg>
+
+  <!-- KaTeX equations — five, positioned in viewport percentages so they
+       distribute across the whole page regardless of screen size. -->
+  {
+    renderedEqs.map((e) => (
+      <div
+        class="math-bg__eq"
+        style={`top: ${(e.top / 480) * 100}%; left: ${(e.left / 680) * 100}%; opacity: ${e.opacity}; font-size: ${e.size}px; --eq-size: ${e.size}px;`}
+        set:html={e.html}
+      />
+    ))
+  }
+</div>
+
+<style>
+  .math-bg {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    color: var(--ink);
+  }
+
+  .math-bg__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .math-bg__eq {
+    position: absolute;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  .math-bg__eq :global(.katex),
+  .math-bg__eq :global(.katex *) {
+    color: currentColor !important;
+    font-size: var(--eq-size, 16px) !important;
+  }
+</style>

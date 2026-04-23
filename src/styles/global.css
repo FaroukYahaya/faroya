@@ -1,0 +1,2342 @@
+/* ─────────────────────────────────────────────────────────────
+   Reset
+   ───────────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-size: 17px;
+  line-height: 1.7;
+  font-variation-settings: 'opsz' 72;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  position: relative;
+}
+
+/* Decorative backdrop is now rendered by the MathBackground component.
+   It lives in src/components/MathBackground.astro and is included once
+   by BaseLayout, positioned fixed behind all content. */
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Theme variables
+
+   NOTE on order: :root declares the default (Slate) values. Every named
+   theme block [data-theme='xxx'] must appear AFTER :root in this file.
+   :root and [data-theme='xxx'] have the same CSS specificity (0,1,0) — so
+   if :root came later, its defaults would override the named themes for
+   every property, which is exactly the bug this ordering prevents.
+   ───────────────────────────────────────────────────────────── */
+
+/* Fonts — Poppins for body + UI (matches the old Django site's typography),
+   JetBrains Mono reserved for actual code blocks. */
+:root {
+  --font-body: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Theme-independent publication link color — Google Scholar–style purple.
+   The publications list uses this instead of the theme accent so titles read
+   as hyperlinks regardless of which theme is active. Midnight uses a lighter
+   violet so it carries on a dark background. */
+:root {
+  --pub-link: #1558b0;
+  --pub-link-soft: #4a80d6;
+}
+
+[data-theme='midnight'] {
+  --pub-link: #7ea8e8;
+  --pub-link-soft: #a5c3f0;
+}
+
+/* Default — Paper (light). Applied to :root so light-mode public visitors
+   see it before JS runs. ThemeScript.astro then either keeps it, swaps to
+   Midnight for dark-mode OS, or applies a saved explicit theme. */
+:root {
+  --bg: #ffffff;
+  --bg-raised: #fafaf5;
+  --ink: #050505;
+  --ink-soft: #252525;
+  --muted: #4a4a4a;
+  --accent: #c53030;
+  --accent-soft: #fce9e7;
+  --secondary: #ece6d2;
+  --rule: rgba(5, 5, 5, 0.25);
+  --rule-soft: rgba(5, 5, 5, 0.12);
+
+  --portrait-radius: 10px;
+  --portrait-border: 1px solid var(--ink);
+  --portrait-shadow: none;
+  --btn-radius: 0;
+  --tag-radius: 0;
+  --topbar-border-width: 1px;
+  --link-deco: underline;
+  --link-deco-style: solid;
+  --eyebrow-rule-width: 28px;
+  --tick-display: none;
+}
+
+/* Paper — pure white bg, newsprint-editorial. Redundant with :root but kept
+   explicit for when the user toggles back to light after going to midnight. */
+[data-theme='paper'] {
+  --bg: #ffffff;
+  --bg-raised: #fafaf5;
+  --ink: #050505;
+  --ink-soft: #252525;
+  --muted: #4a4a4a;
+  --accent: #c53030;
+  --accent-soft: #fce9e7;
+  --secondary: #ece6d2;
+  --rule: rgba(5, 5, 5, 0.25);
+  --rule-soft: rgba(5, 5, 5, 0.12);
+
+  --portrait-radius: 10px;
+  --portrait-border: 1px solid var(--ink);
+  --portrait-shadow: none;
+  --btn-radius: 0;
+  --tag-radius: 0;
+  --topbar-border-width: 1px;
+  --link-deco: underline;
+  --link-deco-style: solid;
+  --eyebrow-rule-width: 28px;
+  --tick-display: none;
+}
+
+/* Midnight — warm dark mode. Cream ink on near-black, amber accent. */
+[data-theme='midnight'] {
+  --bg: #181512;
+  --bg-raised: #211d18;
+  --ink: #f1e7d4;
+  --ink-soft: #c7baa2;
+  --muted: #9a8e7b;
+  --accent: #e6a23c;
+  --accent-soft: #3a2f1f;
+  --secondary: #3d3730;
+  --rule: rgba(241, 231, 212, 0.2);
+  --rule-soft: rgba(241, 231, 212, 0.1);
+
+  --portrait-radius: 10px;
+  --portrait-border: 1px solid var(--rule);
+  --portrait-shadow: none;
+  --btn-radius: 2px;
+  --tag-radius: 2px;
+  --topbar-border-width: 1px;
+  --link-deco: underline;
+  --link-deco-style: solid;
+  --eyebrow-rule-width: 28px;
+  --tick-display: block;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Layout
+   ───────────────────────────────────────────────────────────── */
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 3.5rem 4rem 4rem;
+  /* Content band — lightly translucent so the math backdrop shows as a
+     very faint echo behind text, plus a soft box-shadow halo that
+     feathers the transition into the margin so shapes don't look
+     abruptly cut off at the page edge. */
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  box-shadow: 0 0 2.5rem var(--bg);
+}
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: var(--topbar-border-width) solid var(--ink);
+  margin-bottom: 3.25rem;
+}
+
+.topbar__mark {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  line-height: 1.2;
+  position: relative;
+}
+
+[data-theme='forest'] .topbar__mark::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.topbar__name {
+  font-family: var(--font-body);
+  font-size: 32px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+.topbar__role {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  margin-top: 0.25rem;
+}
+
+.topnav {
+  display: flex;
+  gap: 2.25rem;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.topnav a {
+  padding-bottom: 0.25rem;
+  transition: color 0.12s ease;
+}
+
+.topnav a:hover {
+  color: var(--ink);
+}
+
+.topnav a.is-active {
+  color: var(--accent);
+  border-bottom: 1.5px solid var(--accent);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 5rem;
+  align-items: start;
+}
+
+.sidebar {
+  position: sticky;
+  top: 2rem;
+  align-self: start;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Sidebar
+   ───────────────────────────────────────────────────────────── */
+
+.portrait {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--secondary);
+  border: var(--portrait-border);
+  border-radius: var(--portrait-radius);
+  box-shadow: var(--portrait-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+  overflow: hidden;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+[data-theme='forest'] .portrait {
+  background: linear-gradient(155deg, #bccbaf 0%, #9fb093 100%);
+}
+
+[data-theme='slate'] .portrait {
+  background: linear-gradient(160deg, #dbe2ec 0%, #b6c1d1 100%);
+}
+
+[data-theme='midnight'] .portrait {
+  background: linear-gradient(155deg, #4a3f33 0%, #2d2620 100%);
+}
+
+[data-theme='paper'] .portrait {
+  background: var(--bg-raised);
+}
+
+/* Paper & Midnight get a slightly smaller portrait — these are the default
+   public themes, and a smaller headshot reads less as a hero image and more
+   as a wordmark/identity anchor. */
+[data-theme='paper'] .portrait,
+[data-theme='midnight'] .portrait {
+  width: 80%;
+  max-width: 205px;
+}
+
+.portrait__label {
+  opacity: 0.7;
+}
+
+.sidebar__name {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 144;
+  margin: 1.5rem 0 0.25rem;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.sidebar__role {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 300;
+  color: var(--accent);
+  margin: 0 0 1.5rem;
+  line-height: 1.35;
+}
+
+.sidebar__role-sub {
+  display: block;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.info {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 1.75rem 0 1.5rem;
+}
+
+.info__row {
+  margin-bottom: 0.7rem;
+}
+
+.info__key {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.info__val {
+  color: var(--ink);
+  margin: 0;
+}
+
+.info__val a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1px;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+[data-theme='forest'] .info__val a {
+  border-bottom-style: dotted;
+  border-bottom-color: var(--ink-soft);
+}
+
+.info__val a:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  border-bottom-style: solid;
+}
+
+.info__val--email {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.info__email__icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+}
+
+.sidebar__divider {
+  position: relative;
+  height: 1px;
+  background: var(--rule);
+  margin: 1.5rem 0 1rem;
+}
+
+[data-theme='forest'] .sidebar__divider::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 48px;
+  height: 3px;
+  background: var(--accent);
+}
+
+.socials {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.socials li {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.socials a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  transition: color 0.12s ease;
+}
+
+.socials a:hover {
+  color: var(--accent);
+}
+
+.socials__arrow {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.socials a:hover .socials__arrow {
+  color: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Light/Dark theme toggle (sidebar, below socials)
+   Visible to every visitor. Swaps between Paper (light) and Midnight.
+   ───────────────────────────────────────────────────────────── */
+
+.theme-toggle {
+  margin-top: 1.5rem;
+  padding: 0.45rem;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 0.12s ease,
+    border-color 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-raised);
+}
+
+.theme-toggle__icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* Show the moon in light mode (click → go dark); show the sun in dark
+   mode (click → go light). */
+.theme-toggle__icon--sun {
+  display: none;
+}
+[data-theme='midnight'] .theme-toggle__icon--sun {
+  display: block;
+}
+[data-theme='midnight'] .theme-toggle__icon--moon {
+  display: none;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Private font picker (sidebar, below theme picker)
+
+   Gated behind [data-font-unlocked]. Each swatch previews "Aa" in the
+   font it would switch to. The default Fraunces option clears
+   localStorage (no override stored).
+   ───────────────────────────────────────────────────────────── */
+
+.font-picker {
+  display: none;
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule-soft);
+}
+
+:root[data-font-unlocked] .font-picker,
+:root[data-theme-unlocked] .font-picker {
+  display: block;
+}
+
+.font-picker__label {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.55rem;
+}
+
+.font-picker__options {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.font-picker__option {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    border-color 0.12s ease,
+    transform 0.12s ease;
+}
+
+.font-picker__option:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.font-picker__option.is-active {
+  border-color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Main content — shared
+   ───────────────────────────────────────────────────────────── */
+
+.main {
+  min-width: 0;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 1.5rem;
+}
+
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: var(--eyebrow-rule-width);
+  height: 1.5px;
+  background: currentColor;
+}
+
+.eyebrow__sep {
+  color: var(--muted);
+}
+
+.lead {
+  font-family: var(--font-body);
+  font-size: 40px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 144;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 2rem;
+  max-width: 660px;
+}
+
+.lead em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.lead__dot {
+  color: var(--accent);
+}
+
+.prose {
+  max-width: 620px;
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.prose p {
+  margin: 0 0 1.1rem;
+}
+
+.prose a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 1px;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.prose a:hover {
+  color: var(--accent);
+}
+
+.prose em {
+  font-style: italic;
+}
+
+.prose strong {
+  font-weight: 500;
+}
+
+/* Buttons */
+
+.cta-row {
+  display: flex;
+  gap: 0.85rem;
+  margin: 2rem 0 0;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1.25rem;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: var(--btn-radius);
+  border: 1.5px solid var(--ink);
+  transition: background-color 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn--primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn--secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn--secondary:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* Section rule with optional accent tick */
+
+.section-rule {
+  position: relative;
+  height: 1px;
+  background: var(--ink);
+  opacity: 0.9;
+  margin: 3.25rem 0 2rem;
+}
+
+[data-theme='oxford'] .section-rule,
+[data-theme='plum'] .section-rule,
+[data-theme='paper'] .section-rule,
+[data-theme='slate'] .section-rule {
+  background: var(--rule);
+  height: 1px;
+}
+
+[data-theme='midnight'] .section-rule {
+  background: var(--rule);
+  height: 1px;
+}
+
+[data-theme='forest'] .section-rule::before,
+[data-theme='midnight'] .section-rule::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 60px;
+  height: 5px;
+  background: var(--accent);
+  display: var(--tick-display);
+}
+
+[data-theme='midnight'] .sidebar__divider::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 48px;
+  height: 3px;
+  background: var(--accent);
+}
+
+/* Section heading (§ Latest news etc.) */
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 1.75rem;
+}
+
+.section-head h2 {
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.005em;
+}
+
+.section-head h2::before {
+  content: '§ ';
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.section-head__link {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.12s ease;
+}
+
+.section-head__link:hover {
+  color: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   News list
+   ───────────────────────────────────────────────────────────── */
+
+.news {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.news__item {
+  display: grid;
+  grid-template-columns: 82px 82px 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.news__date {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.news__tag {
+  display: inline-block;
+  justify-self: start;
+  padding: 0.3rem 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  border-radius: var(--tag-radius);
+  line-height: 1;
+}
+
+.news__tag--paper {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.news__tag--talk {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.news__tag--release {
+  background: var(--secondary);
+  color: var(--ink);
+}
+
+.news__tag--news {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+
+.news__body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.news__body em {
+  font-style: italic;
+}
+
+.news__body a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 1px;
+}
+
+.news__body a:hover {
+  color: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Research page — themes, each grouping a set of projects
+   ───────────────────────────────────────────────────────────── */
+
+.theme-row {
+  margin-top: 3rem;
+}
+
+.theme-row:first-of-type {
+  margin-top: 3.25rem;
+}
+
+.theme-row--paired {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.25rem;
+}
+
+.theme-row--paired .theme-section {
+  margin-top: 0;
+  padding-top: 1.5rem;
+}
+
+.theme-row--paired .projects {
+  grid-template-columns: 1fr;
+}
+
+.theme-section {
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+}
+
+.theme-section__head {
+  margin-bottom: 1rem;
+}
+
+.theme-section__title {
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink);
+  margin: 0 0 0.4rem;
+  letter-spacing: -0.005em;
+}
+
+.theme-section__title::before {
+  content: '§ ';
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.theme-section__tags {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.theme-section__tags__sep {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.projects {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.projects > li {
+  display: flex;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.project:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.18);
+}
+
+.project__body {
+  flex: 1;
+  padding: 0.85rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Truncate description to 3 lines inside the card; full text on detail page. */
+.project .project__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.project__thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.project__thumb__monogram {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: 44px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 144;
+  color: var(--muted);
+  letter-spacing: -0.02em;
+}
+
+/* Hide the monogram fallback when a real thumbnail image is present.
+   SVG thumbnails are transparent, so without this rule the monogram
+   would show through. If the <img> fails to load, its onerror handler
+   removes it from the DOM — at which point :has(img) no longer matches
+   and the monogram reappears as the fallback. */
+.project__thumb:has(img) .project__thumb__monogram {
+  display: none;
+}
+
+.project__thumb img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+  display: block;
+}
+
+.project__body {
+  min-width: 0;
+  padding-top: 0.15rem;
+}
+
+.project__title {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 72;
+  margin: 0 0 0.25rem;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+}
+
+.project__meta {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.55rem;
+}
+
+.project__meta__sep {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.project__desc {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.project__links {
+  display: flex;
+  gap: 1.1rem;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.project__links a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1px;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.project__links a:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Publications page
+   ───────────────────────────────────────────────────────────── */
+
+/* Scholar-style layout — 3 columns: TITLE / CITED BY / YEAR.
+   Column widths match the header and every item row so numbers align
+   vertically like a proper Scholar table. */
+.pub-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pub-stats__sep {
+  opacity: 0.5;
+}
+
+/* Scholar column header — no bg fill, just rules. Cleaner. */
+.pub-header {
+  display: grid;
+  grid-template-columns: 1fr 72px 56px;
+  column-gap: 1.5rem;
+  align-items: baseline;
+  margin: 1rem 0 0;
+  padding: 0.5rem 0.1rem 0.5rem 0;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pub-header__title {
+  color: var(--muted);
+}
+
+.pub-header__sort {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: right;
+  transition: color 0.12s ease;
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pub-header__sort:hover {
+  color: var(--ink);
+}
+
+.pub-header__sort.is-active {
+  color: var(--pub-link);
+}
+
+.pub-header__sort.is-active::after {
+  content: '↓';
+  font-size: 0.9em;
+  margin-top: 0;
+}
+
+/* "N cites" label — sits to the right of the action tags, subtle. */
+.pub-cited {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.pub-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Three-column row: TITLE block / CITED BY / YEAR — matches .pub-header. */
+.pub-item {
+  display: grid;
+  grid-template-columns: 1fr 72px 56px;
+  column-gap: 1.5rem;
+  align-items: start;
+  padding: 0.85rem 0 0.95rem;
+  border-bottom: 1px solid var(--rule-soft);
+  transition: background-color 0.12s ease;
+}
+
+.pub-item:hover {
+  background: var(--bg-raised);
+}
+
+.pub-item:last-child {
+  border-bottom: none;
+}
+
+.pub-item__main {
+  min-width: 0;
+}
+
+.pub-title {
+  font-family: var(--font-body);
+  font-size: 16.5px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 72;
+  /* Slightly lighter than full ink — reads as "present but not shouting" */
+  color: color-mix(in srgb, var(--ink) 72%, var(--bg) 28%);
+  margin: 0 0 0.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.003em;
+}
+
+.pub-title a {
+  color: inherit;
+  border-bottom: none;
+  padding: 0;
+  text-decoration: none;
+  transition: color 0.12s ease;
+}
+
+.pub-title a:hover {
+  color: var(--pub-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.pub-authors {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  color: var(--ink-soft);
+  margin: 0 0 0.15rem;
+  line-height: 1.4;
+}
+
+/* Owner's name — slightly heavier than surrounding authors, in theme ink
+   color. Differentiates without feeling linked. */
+.pub-authors .pub-authors__me {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.pub-venue {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  color: var(--muted);
+  margin: 0 0 0.4rem;
+  line-height: 1.4;
+}
+
+/* Cited-by column: single number in scholar blue, right-aligned to the
+   baseline of the title. Tabular-nums so numbers stack cleanly column-wise. */
+.pub-cited {
+  text-align: right;
+  align-self: start;
+  padding-top: 0.1rem;
+}
+
+.pub-cited__count {
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 72;
+  font-variant-numeric: tabular-nums;
+  color: var(--pub-link);
+  line-height: 1.3;
+}
+
+/* Year column — also right-aligned, tabular for clean vertical stacking. */
+.pub-year-col {
+  text-align: right;
+  align-self: start;
+  padding-top: 0.1rem;
+}
+
+.pub-year-col__val {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  line-height: 1.3;
+}
+
+/* Zero-cite entries: hide the "0" (Scholar renders blank for these). */
+.pub-item[data-cited-by='0'] .pub-cited__count {
+  visibility: hidden;
+}
+
+.pub-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.pub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.18rem 0.5rem;
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--tag-radius);
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.pub-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pub-link.is-copied {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.pub-link__icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Colored icons per link kind. These override the pill's hover color so the
+   icon stays brand-recognizable (PDF red, DOI blue, etc.) in every theme. */
+.pub-link[data-kind='pdf'] .pub-link__icon {
+  color: #dc3545;
+}
+.pub-link[data-kind='arxiv'] .pub-link__icon {
+  color: #b31b1b;
+}
+.pub-link[data-kind='doi'] .pub-link__icon {
+  color: #2d6bd1;
+}
+.pub-link[data-kind='code'] .pub-link__icon {
+  color: #16a34a;
+}
+.pub-link[data-kind='bibtex'] .pub-link__icon {
+  color: #8b5cf6;
+}
+
+[data-theme='midnight'] .pub-link[data-kind='pdf'] .pub-link__icon {
+  color: #ef6370;
+}
+[data-theme='midnight'] .pub-link[data-kind='arxiv'] .pub-link__icon {
+  color: #e57373;
+}
+[data-theme='midnight'] .pub-link[data-kind='doi'] .pub-link__icon {
+  color: #70a8ff;
+}
+[data-theme='midnight'] .pub-link[data-kind='code'] .pub-link__icon {
+  color: #65d38a;
+}
+[data-theme='midnight'] .pub-link[data-kind='bibtex'] .pub-link__icon {
+  color: #b28bff;
+}
+
+.pub-link--btn {
+  font-family: inherit;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Blog
+   ───────────────────────────────────────────────────────────── */
+
+.post-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.post-list li {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.post-list a {
+  display: block;
+  padding: 1rem 0.75rem 1.1rem;
+  transition: background-color 0.12s ease, padding-left 0.18s ease;
+  border-radius: var(--btn-radius);
+}
+
+.post-list a:hover {
+  background: var(--bg-raised);
+  padding-left: 1.25rem;
+}
+
+.post-list__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.35rem;
+  line-height: 1;
+}
+
+.post-list__meta__sep {
+  opacity: 0.55;
+}
+
+.post-list__tags {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.post-list__tags__sep {
+  opacity: 0.55;
+}
+
+.post-list__title {
+  font-family: var(--font-body);
+  font-size: 21px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink);
+  margin: 0 0 0.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.post-list__excerpt {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 300;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.post {
+  max-width: 680px;
+}
+
+.post__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 1.25rem;
+}
+
+.post__meta__sep {
+  opacity: 0.55;
+}
+
+.post__body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5rem auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+  background: #ffffff;
+}
+
+.post__body figcaption {
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+  margin: 0.5rem auto 1.5rem;
+  max-width: 520px;
+}
+
+.post__back {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.post__back a {
+  color: var(--muted);
+  transition: color 0.12s ease;
+}
+
+.post__back a:hover {
+  color: var(--accent);
+}
+
+.post__title {
+  font-family: var(--font-body);
+  font-size: 34px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 1.75rem;
+}
+
+.post__body {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.post__body p {
+  margin: 0 0 1.2rem;
+}
+
+.post__body a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 1px;
+}
+
+.post__body a:hover {
+  color: var(--accent);
+}
+
+.post__body h2 {
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 144;
+  margin: 2rem 0 0.75rem;
+  color: var(--ink);
+}
+
+.post__body h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 500;
+  margin: 1.75rem 0 0.5rem;
+  color: var(--ink);
+}
+
+.post__body code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  background: var(--bg-raised);
+  padding: 0.1rem 0.35rem;
+  border-radius: 2px;
+  border: 1px solid var(--rule-soft);
+}
+
+.post__body pre {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  background: var(--bg-raised);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: 2px;
+  overflow-x: auto;
+}
+
+.post__body pre code {
+  background: none;
+  padding: 0;
+  border: none;
+}
+
+.post__body ol,
+.post__body ul {
+  padding-left: 1.5rem;
+  margin: 0 0 1.2rem;
+}
+
+.post__body li {
+  margin-bottom: 0.35rem;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Teaching page — compact courses grouped by year
+   ───────────────────────────────────────────────────────────── */
+
+.teach-year {
+  margin-top: 1.75rem;
+}
+
+.teach-year:first-of-type {
+  margin-top: 0.5rem;
+}
+
+.teach-year__title {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.4rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.courses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.course {
+  padding: 0.55rem 0 0.6rem;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.course:last-child {
+  border-bottom: none;
+}
+
+.course--featured {
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--accent);
+}
+
+.course__title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 72;
+  color: var(--ink);
+  margin: 0 0 0.1rem;
+  letter-spacing: -0.003em;
+  line-height: 1.3;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.course__star {
+  font-size: 11px;
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.course__meta {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.25rem;
+  line-height: 1.45;
+}
+
+.course__meta__sep {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.course__desc {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Project detail page
+   ───────────────────────────────────────────────────────────── */
+
+.eyebrow__link {
+  color: inherit;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.12s ease;
+}
+
+.eyebrow__link:hover {
+  border-bottom-color: var(--accent);
+}
+
+.project-detail__hero {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 2rem;
+  align-items: start;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.project-detail__thumb {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+  overflow: hidden;
+}
+
+.project-detail__thumb img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+  display: block;
+}
+
+.project-detail__thumb__monogram {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: 52px;
+  font-weight: 300;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink-soft);
+  letter-spacing: -0.02em;
+}
+
+.project-detail__thumb:has(img) .project-detail__thumb__monogram {
+  display: none;
+}
+
+.project-detail__title {
+  font-family: var(--font-body);
+  font-size: 34px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 0.75rem;
+}
+
+.project-detail__meta {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.75rem;
+}
+
+.project-detail__tags {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.project-detail__prose {
+  font-size: 16.5px;
+  line-height: 1.75;
+  max-width: 680px;
+}
+
+/* MDX / long-form body rendered below the project hero.
+   Max-width is wider than .prose because we're showing tables and code too. */
+.project-detail__body {
+  max-width: 760px;
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-variation-settings: 'opsz' 72;
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.project-detail__body > :first-child {
+  margin-top: 0;
+}
+
+.project-detail__body p {
+  margin: 0 0 1.1rem;
+}
+
+.project-detail__body a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 1px;
+  transition: color 0.12s ease;
+}
+
+.project-detail__body a:hover {
+  color: var(--accent);
+}
+
+.project-detail__body em {
+  font-style: italic;
+}
+
+.project-detail__body strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.project-detail__body h2 {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+  margin: 2.5rem 0 0.9rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--rule-soft);
+}
+
+.project-detail__body > h2:first-of-type {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 1.5rem;
+}
+
+.project-detail__body h3 {
+  font-family: var(--font-body);
+  font-size: 19px;
+  font-weight: 500;
+  font-variation-settings: 'opsz' 144;
+  color: var(--ink);
+  margin: 1.8rem 0 0.5rem;
+}
+
+.project-detail__body hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 2.25rem 0;
+}
+
+.project-detail__body ol,
+.project-detail__body ul {
+  padding-left: 1.6rem;
+  margin: 0 0 1.2rem;
+}
+
+.project-detail__body li {
+  margin-bottom: 0.35rem;
+}
+
+/* Tables — LaTeX booktabs style.
+   Thick \toprule above the header, thin \midrule under the header, thick
+   \bottomrule at the end. No vertical lines, no per-row rules. Numeric
+   columns use tabular-nums so digits line up vertically like a paper. */
+.project-detail__body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1rem 0 1.3rem;
+  font-family: var(--font-body);
+  font-variation-settings: 'opsz' 72;
+  font-size: 13.5px;
+  font-weight: 300;
+  line-height: 1.35;
+}
+
+.project-detail__body table thead tr {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0.7px solid var(--ink);
+}
+
+.project-detail__body table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 0.35rem 0.75rem 0.3rem;
+  letter-spacing: 0;
+}
+
+.project-detail__body table td {
+  padding: 0.25rem 0.75rem;
+  color: var(--ink);
+  border: none;
+}
+
+.project-detail__body table tbody tr:last-child {
+  border-bottom: 1.5px solid var(--ink);
+}
+
+/* Alignment flags set by the Markdown processor from `| :---: |` syntax. */
+.project-detail__body table th[align='right'],
+.project-detail__body table td[align='right'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+.project-detail__body table th[align='center'],
+.project-detail__body table td[align='center'] {
+  text-align: center;
+}
+
+.project-detail__body table th[align='left'],
+.project-detail__body table td[align='left'] {
+  text-align: left;
+}
+
+/* Bolded cells (best-result highlights) */
+.project-detail__body table strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Code — inline and block. */
+.project-detail__body :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--bg-raised);
+  padding: 0.12em 0.4em;
+  border-radius: 3px;
+  border: 1px solid var(--rule-soft);
+  color: var(--ink);
+}
+
+.project-detail__body pre {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 1rem 1.1rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-soft);
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 0.5rem 0 1.5rem;
+}
+
+.project-detail__body pre code {
+  font-family: inherit;
+  font-size: inherit;
+  background: none;
+  padding: 0;
+  border: none;
+  color: inherit;
+}
+
+/* Shiki dual-theme: respect the active data-theme on <html>.
+   Light themes use Shiki's github-light, Midnight uses github-dark. */
+.project-detail__body pre.astro-code,
+.project-detail__body pre.astro-code span {
+  color: var(--shiki-light) !important;
+  background-color: var(--shiki-light-bg) !important;
+}
+
+[data-theme='midnight'] .project-detail__body pre.astro-code,
+[data-theme='midnight'] .project-detail__body pre.astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+
+/* Math — KaTeX display blocks (centered, subtle muted color). */
+.project-detail__body .katex-display {
+  margin: 1.1rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+.project-detail__body .katex {
+  font-size: 1.05em;
+}
+
+/* Callout boxes — TL;DR, intuition, insight. Left-border color-coded. */
+.project-detail__body .callout {
+  margin: 1.5rem 0;
+  padding: 0.9rem 1.2rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--btn-radius) var(--btn-radius) 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.project-detail__body .callout p {
+  margin: 0;
+}
+
+.project-detail__body .callout + .callout {
+  margin-top: 0.9rem;
+}
+
+.project-detail__body .callout--tldr {
+  border-left-color: #2563eb;
+}
+
+.project-detail__body .callout--intuition {
+  border-left-color: #d97706;
+}
+
+.project-detail__body .callout--insight {
+  border-left-color: #7c3aed;
+}
+
+[data-theme='midnight'] .project-detail__body .callout--tldr {
+  border-left-color: #60a5fa;
+}
+[data-theme='midnight'] .project-detail__body .callout--intuition {
+  border-left-color: #fbbf24;
+}
+[data-theme='midnight'] .project-detail__body .callout--insight {
+  border-left-color: #a78bfa;
+}
+
+/* Illustration blocks — centered SVG with an optional caption. */
+.project-detail__body .illus {
+  margin: 1.75rem 0;
+  padding: 1.25rem 1rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--btn-radius);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.project-detail__body .illus__svg {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+}
+
+.project-detail__body .illus__caption {
+  margin: 0.75rem 0 0;
+  max-width: 520px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* Stat highlight grid — big colored numbers with mono-caps labels. */
+.project-detail__body .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-detail__body .stat {
+  text-align: center;
+  padding: 1rem 0.75rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--btn-radius);
+}
+
+.project-detail__body .stat__value {
+  font-family: var(--font-body);
+  font-size: 36px;
+  font-weight: 400;
+  font-variation-settings: 'opsz' 144;
+  color: var(--accent);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.project-detail__body .stat__label {
+  margin-top: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Venue badge — inline pill that announces the publication venue. */
+.project-detail__body .venue-badge {
+  display: inline-block;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--tag-radius);
+  margin: 0 0 1.5rem;
+}
+
+/* Resource links — bullet list of external resources. */
+.project-detail__body .resource-links {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.project-detail__body .resource-links li {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--btn-radius);
+  font-size: 15px;
+}
+
+/* Pseudocode block — LaTeX algorithmicx / algpseudocode style.
+   Tight line-height, compact vertical rhythm, "1:" / "2:" line numbers,
+   bold upright keywords, italic variables, italic muted comments. */
+.project-detail__body .algo {
+  margin: 1rem 0 1.25rem;
+  padding: 0;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  font-family: var(--font-body);
+  font-variation-settings: 'opsz' 72;
+  font-weight: 300;
+}
+
+.project-detail__body .algo__caption {
+  padding: 0.3rem 0.75rem 0.25rem;
+  border-bottom: 0.6px solid var(--ink);
+  font-size: 12.5px;
+  color: var(--ink);
+  text-align: left;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.project-detail__body .algo__caption strong {
+  font-weight: 500;
+}
+
+.project-detail__body .algo__io {
+  padding: 0.3rem 0.75rem 0.35rem;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  border-bottom: 0.8px dashed var(--rule);
+}
+
+.project-detail__body .algo__io > div {
+  margin-bottom: 0;
+}
+
+.project-detail__body .algo__io strong {
+  font-weight: 500;
+  display: inline-block;
+  min-width: 3.2rem;
+}
+
+.project-detail__body .algo__lines {
+  list-style: none;
+  padding: 0.3rem 0 0.35rem;
+  margin: 0;
+  counter-reset: algo-line;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.project-detail__body .algo__lines > li {
+  counter-increment: algo-line;
+  position: relative;
+  padding: 0 0.75rem 0 2.5rem;
+}
+
+.project-detail__body .algo__lines > li::before {
+  content: counter(algo-line) ':';
+  position: absolute;
+  left: 0.5rem;
+  width: 1.5rem;
+  text-align: right;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 400;
+  font-variation-settings: normal;
+  padding-top: 2px;
+}
+
+.project-detail__body .algo__lines > li.algo__i-1 {
+  padding-left: 3.25rem;
+}
+
+.project-detail__body .algo__lines > li.algo__i-2 {
+  padding-left: 4rem;
+}
+
+.project-detail__body .algo__lines em,
+.project-detail__body .algo__io em {
+  font-style: italic;
+  color: var(--ink);
+}
+
+.project-detail__body .algo__lines strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.project-detail__body .algo__comment {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.project-detail__back {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.project-detail__back a {
+  color: var(--muted);
+  transition: color 0.12s ease;
+}
+
+.project-detail__back a:hover {
+  color: var(--accent);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Footer
+   ───────────────────────────────────────────────────────────── */
+
+.footer {
+  margin-top: 5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Responsive
+   ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 880px) {
+  .page {
+    padding: 2rem 1.5rem 2.5rem;
+  }
+
+  .topbar {
+    margin-bottom: 2rem;
+  }
+
+  .topnav {
+    gap: 1.25rem;
+  }
+
+  .shell {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .sidebar {
+    position: static;
+  }
+
+  .portrait {
+    max-width: 220px;
+  }
+
+  .lead {
+    font-size: 30px;
+  }
+
+  .project {
+    grid-template-columns: 110px 1fr;
+    gap: 1.25rem;
+  }
+
+  .project__thumb {
+    width: 110px;
+    height: 110px;
+  }
+
+  .news__item {
+    grid-template-columns: 70px 70px 1fr;
+    gap: 0.75rem;
+  }
+
+  .post-list a {
+    grid-template-columns: 90px 1fr;
+    gap: 1rem;
+  }
+
+  .post__title {
+    font-size: 26px;
+  }
+}

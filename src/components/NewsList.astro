@@ -1,0 +1,28 @@
+---
+import type { NewsItem } from '../data/news';
+
+interface Props {
+  items: NewsItem[];
+}
+
+const { items } = Astro.props;
+
+const tagLabel: Record<NewsItem['tag'], string> = {
+  paper: 'Paper',
+  talk: 'Talk',
+  release: 'Release',
+  news: 'News',
+};
+---
+
+<ul class="news">
+  {
+    items.map((item) => (
+      <li class="news__item">
+        <span class="news__date">{item.date}</span>
+        <span class={`news__tag news__tag--${item.tag}`}>{tagLabel[item.tag]}</span>
+        <span class="news__body" set:html={item.body} />
+      </li>
+    ))
+  }
+</ul>

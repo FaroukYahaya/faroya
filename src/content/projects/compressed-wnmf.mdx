@@ -1,0 +1,371 @@
+---
+title: A Framework for Compressed Weighted NMF
+venue: IEEE Transactions on Signal Processing
+year: 2024
+doi: "10.1109/TSP.2024.3469830"
+hal: https://hal.science/hal-04706788v1
+authors:
+  - Farouk Yahaya
+  - Matthieu Puigt
+  - Gilles Delmaire
+  - Gilles Roussel
+tags:
+  - NMF
+  - Random Projections
+  - Matrix Completion
+  - Big Data
+---
+
+<div class="venue-badge">IEEE Transactions on Signal Processing · 2024</div>
+
+<div class="callout callout--tldr">
+**TL;DR —** Factorizing a huge matrix with missing entries is slow for two reasons: filling the holes (E-step) and fitting the factors (M-step). We **compress the matrix inside the loop** so the M-step works on something much smaller, and introduce two projection tricks (**ARPI**, **FRPI**) that make that compression nearly free. Net: **~4&times; faster M-step**, **~2&times; faster end-to-end** on real data — no loss in accuracy.
+</div>
+
+## The Big Picture
+
+Nonnegative Matrix Factorization (NMF) is a workhorse of unsupervised learning: given a large nonnegative data matrix, it finds a compact low-rank representation that is interpretable by construction (all factors stay nonnegative). But two pain points have long limited its practical use at scale:
+
+1. **Missing data.** Real-world matrices &mdash; sensor readings, recommendation systems, air quality monitors &mdash; are almost never fully observed. *Weighted NMF* (WNMF) handles this by attaching a confidence weight to every entry, but existing solvers are slow.
+2. **Big data.** Even fast WNMF solvers become expensive when the matrix is large. *Randomized (compressed) NMF* addresses this via random projections, but no one had combined it with the weighted setting.
+
+This paper closes that gap: we propose **REM-W-NMF**, a framework that marries random projections with weighted NMF, and we introduce two new, cheaper projection schemes &mdash; **ARPI** and **FRPI** &mdash; that dramatically reduce the cost of compression at every iteration.
+
+---
+
+## Background: NMF and Its Weighted Extension
+
+Given a nonnegative data matrix $X \in \mathbb{R}_+^{m \times n}$ and a target rank $k \ll \min(m, n)$, NMF seeks two nonnegative factors
+
+$$
+X \approx G \cdot F, \quad G \in \mathbb{R}_+^{m \times k},\; F \in \mathbb{R}_+^{k \times n}.
+$$
+
+<figure class="illus">
+  <svg viewBox="0 0 520 150" class="illus__svg" role="img" aria-label="NMF decomposition X approximately equals G times F, as gridded matrices">
+    <defs>
+      <pattern id="gX" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#e5e7eb"/>
+        <path d="M10 0H0V10" fill="none" stroke="#6b7280" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="gG" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#fef3c7"/>
+        <path d="M10 0H0V10" fill="none" stroke="#d97706" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="gF" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#dbeafe"/>
+        <path d="M10 0H0V10" fill="none" stroke="#2563eb" stroke-width="0.6"/>
+      </pattern>
+    </defs>
+
+    <rect x="50" y="30" width="120" height="70" fill="url(#gX)" stroke="#4b5563" stroke-width="1.3"/>
+    <text x="110" y="125" text-anchor="middle" font-family="Fraunces, serif" font-size="18" font-style="italic" fill="#4b5563">X</text>
+    <text x="38" y="68" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#6b7280" transform="rotate(-90 38 68)">m</text>
+    <text x="110" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#6b7280">n</text>
+
+    <text x="195" y="72" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">≈</text>
+
+    <rect x="220" y="30" width="40" height="70" fill="url(#gG)" stroke="#b45309" stroke-width="1.3"/>
+    <text x="240" y="125" text-anchor="middle" font-family="Fraunces, serif" font-size="18" font-style="italic" fill="#b45309">G</text>
+    <text x="240" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#d97706">k</text>
+
+    <text x="285" y="72" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">·</text>
+
+    <rect x="310" y="50" width="120" height="40" fill="url(#gF)" stroke="#1e40af" stroke-width="1.3"/>
+    <text x="370" y="125" text-anchor="middle" font-family="Fraunces, serif" font-size="18" font-style="italic" fill="#1e40af">F</text>
+    <text x="298" y="72" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#2563eb" transform="rotate(-90 298 72)">k</text>
+    <text x="370" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#2563eb">n</text>
+  </svg>
+  <figcaption class="illus__caption">$G$ holds $k$ "parts" as column basis vectors; $F$ tells how strongly each part appears in each column of $X$.</figcaption>
+</figure>
+
+The standard cost function (Frobenius norm, no regularization) is
+
+$$
+\{\hat{G}, \hat{F}\} = \arg\min_{G, F \geq 0} \frac{1}{2} \|X - G \cdot F\|_F^2.
+$$
+
+<div class="callout callout--intuition">
+**Intuition.** Think of $X$ as 1000 documents × 10 000 words. NMF finds, say, $k = 20$ latent *topics* (columns of $G$) and how strongly each topic shows up in each document (columns of $F$). Because both factors stay ≥ 0, they read like genuine "parts × activations" — unlike PCA, you can usually *look* at them and see what they mean.
+</div>
+
+When data are **incomplete or uncertain**, we introduce a weight matrix $W \in [0,1]^{m\times n}$ where $w_{ij}$ encodes the confidence in entry $x_{ij}$ (zero for missing entries). The **Weighted NMF** problem becomes
+
+$$
+\{\hat{G}, \hat{F}\} = \arg\min_{G, F \geq 0} \frac{1}{2} \|W \circ X - W \circ (G \cdot F)\|_F^2,
+$$
+
+where $\circ$ denotes the Hadamard (elementwise) product.
+
+<figure class="illus">
+  <svg viewBox="0 0 520 170" class="illus__svg" role="img" aria-label="Weighted NMF: data matrix with missing entries and its 0/1 confidence mask">
+    <defs>
+      <pattern id="wX" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#e5e7eb"/>
+        <path d="M10 0H0V10" fill="none" stroke="#6b7280" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="wQ" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#d1fae5"/>
+        <path d="M10 0H0V10" fill="none" stroke="#047857" stroke-width="0.6"/>
+      </pattern>
+    </defs>
+
+    <rect x="30" y="35" width="150" height="90" fill="url(#wX)" stroke="#4b5563" stroke-width="1.3"/>
+    <g>
+      <rect x="40" y="45" width="10" height="10" fill="#fee2e2"/>
+      <rect x="90" y="65" width="10" height="10" fill="#fee2e2"/>
+      <rect x="130" y="55" width="10" height="10" fill="#fee2e2"/>
+      <rect x="60" y="95" width="10" height="10" fill="#fee2e2"/>
+      <rect x="150" y="105" width="10" height="10" fill="#fee2e2"/>
+      <rect x="160" y="65" width="10" height="10" fill="#fee2e2"/>
+      <rect x="110" y="95" width="10" height="10" fill="#fee2e2"/>
+      <g stroke="#dc2626" stroke-width="0.9" fill="none">
+        <path d="M40 45l10 10M50 45l-10 10"/>
+        <path d="M90 65l10 10M100 65l-10 10"/>
+        <path d="M130 55l10 10M140 55l-10 10"/>
+        <path d="M60 95l10 10M70 95l-10 10"/>
+        <path d="M150 105l10 10M160 105l-10 10"/>
+        <path d="M160 65l10 10M170 65l-10 10"/>
+        <path d="M110 95l10 10M120 95l-10 10"/>
+      </g>
+    </g>
+    <text x="105" y="148" text-anchor="middle" font-family="Fraunces, serif" font-size="18" font-style="italic" fill="#4b5563">X</text>
+
+    <text x="215" y="84" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">→</text>
+
+    <rect x="250" y="35" width="150" height="90" fill="url(#wQ)" stroke="#047857" stroke-width="1.3"/>
+    <g fill="white" stroke="#047857" stroke-width="0.6">
+      <rect x="260" y="45" width="10" height="10"/>
+      <rect x="310" y="65" width="10" height="10"/>
+      <rect x="350" y="55" width="10" height="10"/>
+      <rect x="280" y="95" width="10" height="10"/>
+      <rect x="370" y="105" width="10" height="10"/>
+      <rect x="380" y="65" width="10" height="10"/>
+      <rect x="330" y="95" width="10" height="10"/>
+    </g>
+    <text x="325" y="148" text-anchor="middle" font-family="Fraunces, serif" font-size="18" font-style="italic" fill="#047857">Q</text>
+
+    <g font-family="Fraunces, serif" font-size="12" fill="#6b7280">
+      <rect x="420" y="50" width="14" height="14" fill="url(#wX)" stroke="#6b7280" stroke-width="0.8"/>
+      <text x="440" y="61" fill="#4b5563">observed (Q=1)</text>
+      <rect x="420" y="75" width="14" height="14" fill="#fee2e2" stroke="#dc2626" stroke-width="0.8"/>
+      <path d="M420 75l14 14M434 75l-14 14" stroke="#dc2626" stroke-width="0.8" fill="none"/>
+      <text x="440" y="86" fill="#4b5563">missing (Q=0)</text>
+    </g>
+  </svg>
+  <figcaption class="illus__caption">The weight matrix $Q$ is $1$ on observed entries and $0$ on missing ones. WNMF minimizes the Frobenius error only where $Q$ allows.</figcaption>
+</figure>
+
+The dominant strategy for WNMF is the **Expectation-Maximization (EM) framework**: the E-step fills in missing entries using current factor estimates to produce a *completed matrix* $X^{\text{comp}}$, and the M-step runs a standard NMF solver on it:
+
+$$
+X^{\text{comp}} = W \circ X + \overline{W} \circ (G \cdot F)^{(t-1)},
+$$
+
+where $\overline{W} = \mathbf{1} - W$. This is elegant &mdash; but re-estimating $X^{\text{comp}}$ at every outer iteration and running NMF on a full $m \times n$ matrix is expensive.
+
+---
+
+## The Key Idea: Compress Inside the EM Loop
+
+Random projections (sketching) reduce matrix size while approximately preserving geometry, grounded in the **Johnson&ndash;Lindenstrauss Lemma**: for any $n$ points in $\mathbb{R}^d$, there exists a linear map to $\mathbb{R}^s$ (with $s = O(\log n / \varepsilon^2)$) that distorts pairwise distances by at most a factor of $(1 \pm \varepsilon)$.
+
+In **bilateral compressed NMF**, one compresses $X$ from both sides:
+
+$$
+X_L = L \cdot X, \quad X_R = X \cdot R,
+$$
+
+where $L \in \mathbb{R}^{(k+\nu)\times m}$ and $R \in \mathbb{R}^{n \times (k+\nu)}$ are projection matrices ($\nu$ is a small oversampling parameter). The compressed matrices are far smaller, making NMF updates much cheaper.
+
+<figure class="illus">
+  <svg viewBox="0 0 540 370" class="illus__svg" role="img" aria-label="Bilateral compression: baseline, right-multiplication by R, left-multiplication by L">
+    <defs>
+      <pattern id="cX" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#e5e7eb"/>
+        <path d="M10 0H0V10" fill="none" stroke="#6b7280" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="cG" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#fef3c7"/>
+        <path d="M10 0H0V10" fill="none" stroke="#d97706" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="cGL" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#fde68a"/>
+        <path d="M10 0H0V10" fill="none" stroke="#854d0e" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="cF" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#dbeafe"/>
+        <path d="M10 0H0V10" fill="none" stroke="#2563eb" stroke-width="0.6"/>
+      </pattern>
+      <pattern id="cFR" width="10" height="10" patternUnits="userSpaceOnUse">
+        <rect width="10" height="10" fill="#ede9fe"/>
+        <path d="M10 0H0V10" fill="none" stroke="#7c3aed" stroke-width="0.6"/>
+      </pattern>
+    </defs>
+
+    <g font-family="JetBrains Mono, monospace" font-size="10" fill="#6b7280" font-weight="500" letter-spacing="0.08em">
+      <text x="25" y="22">BASELINE</text>
+      <text x="25" y="142" fill="#be185d">RIGHT COMPRESSION &mdash; X &middot; R  =  G &middot; (F &middot; R)</text>
+      <text x="25" y="262" fill="#0f766e">LEFT COMPRESSION &mdash; L &middot; X  =  (L &middot; G) &middot; F</text>
+    </g>
+
+    <g transform="translate(0, 30)">
+      <rect x="60" y="0" width="120" height="70" fill="url(#cX)" stroke="#4b5563" stroke-width="1.3"/>
+      <text x="120" y="88" text-anchor="middle" font-family="Fraunces, serif" font-size="16" font-style="italic" fill="#4b5563">X</text>
+      <text x="210" y="42" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">≈</text>
+      <rect x="240" y="0" width="40" height="70" fill="url(#cG)" stroke="#b45309" stroke-width="1.3"/>
+      <text x="260" y="88" text-anchor="middle" font-family="Fraunces, serif" font-size="16" font-style="italic" fill="#b45309">G</text>
+      <text x="300" y="42" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">·</text>
+      <rect x="330" y="20" width="120" height="40" fill="url(#cF)" stroke="#1e40af" stroke-width="1.3"/>
+      <text x="390" y="88" text-anchor="middle" font-family="Fraunces, serif" font-size="16" font-style="italic" fill="#1e40af">F</text>
+    </g>
+
+    <g transform="translate(0, 150)">
+      <rect x="60" y="0" width="40" height="70" fill="url(#cX)" stroke="#4b5563" stroke-width="1.3"/>
+      <text x="80" y="88" text-anchor="middle" font-family="Fraunces, serif" font-size="15" fill="#4b5563"><tspan font-style="italic">X</tspan><tspan dx="1" dy="3" font-size="11" fill="#be185d">R</tspan></text>
+      <text x="210" y="42" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">≈</text>
+      <rect x="240" y="0" width="40" height="70" fill="url(#cG)" stroke="#b45309" stroke-width="1.3"/>
+      <text x="260" y="88" text-anchor="middle" font-family="Fraunces, serif" font-size="16" font-style="italic" fill="#b45309">G</text>
+      <text x="300" y="42" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">·</text>
+      <rect x="330" y="15" width="40" height="40" fill="url(#cFR)" stroke="#6b21a8" stroke-width="1.3"/>
+      <text x="350" y="88" text-anchor="middle" font-family="Fraunces, serif" font-size="15" fill="#6b21a8"><tspan font-style="italic">F</tspan><tspan dx="1" dy="3" font-size="11">R</tspan></text>
+      <text x="420" y="38" font-family="Fraunces, serif" font-size="12" fill="#64748b"><tspan font-style="italic">G</tspan> still updates</text>
+      <text x="420" y="54" font-family="Fraunces, serif" font-size="12" fill="#64748b">at full size</text>
+    </g>
+
+    <g transform="translate(0, 270)">
+      <rect x="60" y="20" width="120" height="30" fill="url(#cX)" stroke="#4b5563" stroke-width="1.3"/>
+      <text x="120" y="78" text-anchor="middle" font-family="Fraunces, serif" font-size="15" fill="#4b5563"><tspan font-style="italic">X</tspan><tspan dx="1" dy="3" font-size="11" fill="#0f766e">L</tspan></text>
+      <text x="210" y="42" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">≈</text>
+      <rect x="240" y="20" width="40" height="30" fill="url(#cGL)" stroke="#854d0e" stroke-width="1.3"/>
+      <text x="260" y="78" text-anchor="middle" font-family="Fraunces, serif" font-size="15" fill="#854d0e"><tspan font-style="italic">G</tspan><tspan dx="1" dy="3" font-size="11">L</tspan></text>
+      <text x="300" y="42" text-anchor="middle" font-family="Fraunces, serif" font-size="22" fill="currentColor">·</text>
+      <rect x="330" y="15" width="120" height="40" fill="url(#cF)" stroke="#1e40af" stroke-width="1.3"/>
+      <text x="390" y="78" text-anchor="middle" font-family="Fraunces, serif" font-size="16" font-style="italic" fill="#1e40af">F</text>
+      <text x="465" y="28" font-family="Fraunces, serif" font-size="12" fill="#64748b"><tspan font-style="italic">F</tspan> still updates</text>
+      <text x="465" y="44" font-family="Fraunces, serif" font-size="12" fill="#64748b">at full size</text>
+    </g>
+  </svg>
+  <figcaption class="illus__caption">Same factorization, two compressions. $R$ picks a few columns &mdash; $X$ and $F$ get narrower, but $G$ stays its full size and keeps updating. $L$ picks a few rows &mdash; $X$ and $G$ get flatter, and now $F$ stays intact.</figcaption>
+</figure>
+
+The challenge for WNMF: $X^{\text{comp}}$ changes at every E-step, so **compression must be re-done at every outer iteration** &mdash; which creates a new bottleneck.
+
+---
+
+## Proposed Method: REM-W-NMF
+
+Our framework, **Randomized EM Weighted NMF (REM-W-NMF)**, integrates bilateral compression directly into the EM loop. Each outer iteration does two things: (i) an E-step that refills the missing entries of $X^{\text{comp}}$ using the current $G \cdot F$ estimate and then recomputes the projections $L$ and $R$, and (ii) an M-step that runs $\eta$ inner NMF update steps on the compressed matrices $X_L^{\text{comp}} = L \cdot X^{\text{comp}}$ and $X_R^{\text{comp}} = X^{\text{comp}} \cdot R$.
+
+The M-step is where the savings live: it solves NMF on matrices that are substantially smaller than $X^{\text{comp}}$, which makes each inner update much cheaper. The cost reduction compounds over $\eta$ inner iterations, eventually overtaking the overhead of recomputing $L$ and $R$ in the E-step.
+
+<div class="callout callout--insight">
+**Key insight.** Once we've computed $L$ — which already captures $X$'s dominant left singular subspace — the information needed for $R$ is *already sitting inside $X_L$*. We don't need a fresh, expensive second projection. We can derive $R$ from $X_L$ directly.
+</div>
+
+---
+
+## Accelerating the Projections: ARPI and FRPI
+
+The standard **Randomized Power Iteration (RPI)** builds structured projections by forming:
+
+$$
+B_L = (XX^T)^q \cdot X \cdot \Omega_L,
+$$
+
+where $\Omega_L$ is a Gaussian random matrix and $q \in \{2,3,4\}$ is a power iteration count. The orthogonal matrix $L = \text{QR}(B_L)^T$ captures the dominant left singular subspace of $X$. Crucially, $(XX^T)^q$ involves expensive full-size matrix products &mdash; and this must be repeated each E-step.
+
+### ARPI — Accelerated RPI
+
+Once $L$ has been computed, we can exploit the fact that
+
+$$
+X_L^T X_L = X^T L^T L X \approx X^T X.
+$$
+
+This lets us compute the right projection $R$ cheaply by replacing $(X^TX)^q$ with the already-available $(X_L^TX_L)^q$:
+
+$$
+R = \text{QR}\!\left(\Omega_R \cdot X \cdot (X_L^T X_L)^q\right)^T.
+$$
+
+This halves the dominant cost of the projection step.
+
+### FRPI — Fake RPI
+
+Going further: since $L^T$ already spans the dominant left singular subspace of $X$, the right projection $R$ can be estimated directly as
+
+$$
+R = \text{QR}(X_L^T),
+$$
+
+requiring no second random draw and no additional power iterations. This "fakes" the computation of $R$ at near-zero cost.
+
+The complexity comparison is summarized below:
+
+| Method | Type | Complexity |
+|:---|:---|:---|
+| Gaussian Projection | Data-agnostic | $O(mn(k+\nu))$ |
+| CountSketch | Data-agnostic | $O(\text{nnz}(X))$ |
+| RPI / RSI | Data-dependent | $O(qmn(k+\nu) + m(k+\nu)^2)$ |
+| **ARPI (ours)** | Data-dependent | Lower than RPI by eliminating one power chain |
+| **FRPI (ours)** | Data-dependent | Lowest — no second random draw |
+
+---
+
+## Experiments
+
+### Synthetic: Matrix Completion and Blind Source Separation
+
+We test on random nonnegative matrices of size $10000 \times 10000$ with rank $k=5$, varying the proportion of missing values $\rho_{MV}$ from 10% to 90%, with a wall-clock budget of 60 s and 120 s.
+
+**Key timing results** (per outer iteration, $\eta = 50$):
+
+| Method | E-Step time (s) | M-Step time (s) |
+|:---|---:|---:|
+| EM-W-NMF (vanilla) | 2.642 | 0.161 |
+| REM-W-NMF (RPI) | 4.606 | 0.038 |
+| REM-W-NMF (ARPI) | 3.750 | 0.034 |
+
+The M-step is **4&times; faster** with compression. The extra E-step cost of ARPI breaks even after just **9 outer iterations** &mdash; after which every additional iteration is a net gain.
+
+The phase-transition plots (success rate as a function of $\rho_{MV}$ and $\eta$) show that ARPI and FRPI variants dramatically outperform vanilla EM-W-NMF and are far less sensitive to the choice of $\eta$. In terms of Source-to-Interference Ratio (SIR), REM-W-NMF (ARPI) achieves the highest median SIR across missing value rates, confirming that faster convergence translates to better factor recovery.
+
+### Application: Background Subtraction
+
+We apply the framework to video background subtraction, formulated as a matrix completion problem on three SBI benchmark sequences. The weight matrix $W$ is binary (1 = observed pixel, 0 = masked). Results show that REM-W-NMF (ARPI) is the **fastest method overall**, while matching or closely tracking the accuracy of state-of-the-art competitors:
+
+| Method | Board (s) | Caviar1 (s) | Hall (s) |
+|:---|---:|---:|---:|
+| **REM-W-NMF (ARPI)** | **20.0** | **82.8** | **73.1** |
+| EM-W-NMF | 22.8 | 99.7 | 86.8 |
+| GROUSE | 42.0 | 110.4 | 100.5 |
+| IALM | 97.7 | 309.1 | 270.0 |
+| OptSpace | 409.8 | 1783.7 | 1658.1 |
+
+### Application: Mobile Sensor Calibration
+
+In-situ calibration of low-cost sensor arrays is modeled as an informed semi-NMF problem with missing entries (sensors sharing location = rendezvous). REM-W-NMF (ARPI) reaches, in **~30 s**, the RMSE that vanilla EM-W-NeNMF requires **60 s** to achieve &mdash; effectively a 2&times; speedup on a real calibration task.
+
+---
+
+## Resources
+
+<ul class="resource-links">
+  <li>📄 <strong>Paper (IEEE):</strong> <a href="https://dx.doi.org/10.1109/TSP.2024.3469830">doi:10.1109/TSP.2024.3469830</a></li>
+  <li>📦 <strong>Preprint (HAL):</strong> <a href="https://hal.science/hal-04706788v1">hal-04706788</a></li>
+</ul>
+
+### BibTeX
+
+```bibtex
+@article{yahaya2024compressed,
+  author  = {Yahaya, Farouk and Puigt, Matthieu and Delmaire, Gilles and Roussel, Gilles},
+  title   = {A Framework for Compressed Weighted Nonnegative Matrix Factorization},
+  journal = {IEEE Transactions on Signal Processing},
+  year    = {2024},
+  volume  = {72},
+  pages   = {4798--4811},
+  doi     = {10.1109/TSP.2024.3469830}
+}
+```
