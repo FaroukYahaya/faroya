@@ -173,7 +173,7 @@ textarea {
      abruptly cut off at the page edge. */
   position: relative;
   z-index: 1;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
   box-shadow: 0 0 2.5rem var(--bg);
 }
 
@@ -771,12 +771,6 @@ textarea {
   letter-spacing: -0.005em;
 }
 
-.section-head h2::before {
-  content: '§ ';
-  color: var(--muted);
-  font-weight: 300;
-}
-
 .section-head__link {
   font-family: var(--font-ui);
   font-size: 10px;
@@ -816,38 +810,22 @@ textarea {
   letter-spacing: 0.08em;
 }
 
+/* Tags are plain small-caps text (no filled chips) so the list stays quiet.
+   Papers pick up the accent color; everything else is muted. */
 .news__tag {
   display: inline-block;
   justify-self: start;
-  padding: 0.3rem 0.65rem;
   font-family: var(--font-ui);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  border-radius: var(--tag-radius);
+  color: var(--muted);
   line-height: 1;
 }
 
 .news__tag--paper {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.news__tag--talk {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.news__tag--release {
-  background: var(--secondary);
-  color: var(--ink);
-}
-
-.news__tag--news {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--rule);
+  color: var(--accent);
 }
 
 .news__body {

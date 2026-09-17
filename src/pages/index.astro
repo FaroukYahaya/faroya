@@ -2,18 +2,11 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NewsList from '../components/NewsList.astro';
 import { news } from '../data/news';
-import { site } from '../config/site';
 
-const recent = news.slice(0, 5);
+const recent = news.slice(0, 6);
 ---
 
 <BaseLayout active="home">
-  <p class="eyebrow">
-    <span>Home</span>
-    <span class="eyebrow__sep">·</span>
-    <span>{site.copyrightYear}</span>
-  </p>
-
   <h2 class="lead">Biography<span class="lead__dot">.</span></h2>
 
   <div class="prose">
@@ -21,7 +14,7 @@ const recent = news.slice(0, 5);
       I work on methods that scale. My research focuses on matrix and tensor
       factorization — with a particular emphasis on randomized and compressive
       approaches — that make low-rank approximations practical on large,
-      incomplete, and heterogeneous data. I&rsquo;m currently a Senior ML/AI
+      incomplete, and heterogeneous data. I&rsquo;m currently an ML/AI
       Engineer at <a href="https://expleogroup.com/">Expleo Group</a> in
       Mérignac, France.
     </p>
@@ -34,11 +27,6 @@ const recent = news.slice(0, 5);
       <a href="https://www.univ-littoral.fr/">Université du Littoral Côte d&rsquo;Opale</a>
       on compressed and informed NMF for mobile crowd-sensing data.
     </p>
-  </div>
-
-  <div class="cta-row">
-    <a class="btn btn--primary" href="/research">Research →</a>
-    <a class="btn btn--secondary" href="/publications">Publications →</a>
   </div>
 
   <hr class="section-rule" />

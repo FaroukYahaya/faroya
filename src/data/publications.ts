@@ -34,11 +34,53 @@ export interface Publication {
 
 export const publications: Publication[] = [
   {
+    title:
+      'Speech glottal flow performance in early stages of Parkinson\u2019s disease and multiple systems atrophy',
+    authors: [
+      'K. Daoudi',
+      '**F. Yahaya**',
+      'S. Milhé de Saint Victor',
+      'A. Foubert-Samier',
+      'M. Fabbri',
+      'A. Pavy-Le Traon',
+      'O. Rascol',
+      'C. Devoucoux',
+      'V. Woisard',
+      'W. G. Meissner',
+    ],
+    venue: 'Journal of Communication Disorders, vol. 124, 106696',
+    year: 2026,
+    citedBy: 0,
+    links: {
+      pdf: 'https://inria.hal.science/hal-05356075/document',
+      doi: 'https://doi.org/10.1016/j.jcomdis.2026.106696',
+    },
+  },
+  {
+    title:
+      'A novel architecture for ensuring the reliability of digital twins using streaming IoT data: a smart building case study',
+    authors: [
+      'M. Poursoltan',
+      'M. Kherbache',
+      'C. Zoghlami',
+      '**F. Yahaya**',
+      'B. Boukhebouz',
+      'Y. Masdoua',
+      'M. Hourani',
+    ],
+    venue: 'Computer Communications, vol. 258, 108632',
+    year: 2026,
+    citedBy: 0,
+    links: {
+      doi: 'https://doi.org/10.1016/j.comcom.2026.108632',
+    },
+  },
+  {
     title: 'A framework for compressed weighted nonnegative matrix factorization',
     authors: ['**F. Yahaya**', 'M. Puigt', 'G. Delmaire', 'G. Roussel'],
     venue: 'IEEE Transactions on Signal Processing, vol. 72, pp. 4798–4811',
     year: 2024,
-    citedBy: 4,
+    citedBy: 10,
     links: {
       pdf: 'https://hal.science/hal-04706788v1/document',
       doi: 'https://doi.org/10.1109/TSP.2024.3469830',
@@ -49,7 +91,7 @@ export const publications: Publication[] = [
     authors: ['C. Ciulla', 'B. Shabani', '**F. Yahaya**'],
     venue: 'Applied Research, e2400018',
     year: 2024,
-    citedBy: 0,
+    citedBy: 2,
   },
   {
     title:
@@ -57,7 +99,7 @@ export const publications: Publication[] = [
     authors: ['**F. Yahaya**', 'M. Puigt', 'G. Delmaire', 'G. Roussel'],
     venue: 'ICASSP 2021 — IEEE Int. Conf. on Acoustics, Speech and Signal Processing, pp. 3280–3284',
     year: 2021,
-    citedBy: 12,
+    citedBy: 13,
     links: {
       doi: 'https://doi.org/10.1109/ICASSP39728.2021.9413496',
     },
@@ -96,7 +138,7 @@ export const publications: Publication[] = [
     authors: ['**F. Yahaya**', 'M. Puigt', 'G. Delmaire', 'G. Roussel'],
     venue: 'arXiv preprint arXiv:2011.05390',
     year: 2020,
-    citedBy: 3,
+    citedBy: 4,
     links: {
       pdf: 'https://arxiv.org/pdf/2011.05390',
       arxiv: 'https://arxiv.org/abs/2011.05390',
@@ -116,7 +158,7 @@ export const publications: Publication[] = [
     authors: ['**F. Yahaya**', 'M. Puigt', 'G. Delmaire', 'G. Roussel'],
     venue: 'GRETSI 2019 — XXVIIᵉ Colloque francophone de traitement du signal et des images, pp. 265–268',
     year: 2019,
-    citedBy: 0,
+    citedBy: 3,
   },
   {
     title: 'Fast & furious: accelerating weighted NMF using random projections',
@@ -154,7 +196,7 @@ export const publications: Publication[] = [
     authors: ['**F. Yahaya**', 'M. Puigt', 'G. Delmaire', 'G. Roussel'],
     venue: 'arXiv preprint arXiv:1812.04315',
     year: 2018,
-    citedBy: 8,
+    citedBy: 11,
     links: {
       pdf: 'https://arxiv.org/pdf/1812.04315',
       arxiv: 'https://arxiv.org/abs/1812.04315',
@@ -252,7 +294,7 @@ export function generateBibTeX(pub: Publication): string {
     v.includes('workshop') ||
     v.includes('colloque') ||
     v.includes('journée') ||
-    v.includes('journ') ||
+    v.includes('journee') ||
     v.includes('graisyhm') ||
     v.includes('gdr') ||
     v.includes('gretsi');

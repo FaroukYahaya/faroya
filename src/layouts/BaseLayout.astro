@@ -18,7 +18,7 @@ const { title, description, active = 'home' } = Astro.props;
 
 const pageTitle = title ? `${title} — ${site.name}` : site.name;
 const pageDescription =
-  description ?? `${site.name} — ${site.role}, ${site.roleSubtitle}.`;
+  description ?? `${site.name} — ${site.role}, ${site.institute}.`;
 ---
 
 <!doctype html>
@@ -40,7 +40,7 @@ const pageDescription =
     />
   </head>
   <body>
-    <MathBackground opacity={0.9} />
+    <MathBackground opacity={0.5} />
     <div class="page">
       <TopBar active={active} />
       <div class="shell">

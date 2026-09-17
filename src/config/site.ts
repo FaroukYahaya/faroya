@@ -20,7 +20,7 @@ export const site = {
   portrait: '/portrait.jpg' as string | null,
 
   // Role line — appears under your name in the sidebar
-  role: 'Senior ML/AI Engineer',
+  role: 'ML/AI Engineer',
 
   // Key–value pairs rendered in the sidebar info block
   info: {
@@ -64,7 +64,7 @@ export const site = {
   copyrightYear: 2026,
 
   // Human-readable "last updated" shown in the footer
-  lastUpdated: 'Apr 2026',
+  lastUpdated: 'Sep 2026',
 } as const;
 
 export type SiteConfig = typeof site;

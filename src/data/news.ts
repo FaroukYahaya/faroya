@@ -20,6 +20,16 @@ export interface NewsItem {
 
 export const news: NewsItem[] = [
   {
+    date: 'Sep 2026',
+    tag: 'paper',
+    body: 'Our paper <em>Speech glottal flow performance in early stages of Parkinson\u2019s disease and multiple systems atrophy</em> is out in <a href="https://doi.org/10.1016/j.jcomdis.2026.106696">Journal of Communication Disorders</a>.',
+  },
+  {
+    date: 'Aug 2026',
+    tag: 'paper',
+    body: 'Our paper <em>A novel architecture for ensuring the reliability of digital twins using streaming IoT data</em> is out in <a href="https://doi.org/10.1016/j.comcom.2026.108632">Computer Communications</a>.',
+  },
+  {
     date: '2024',
     tag: 'paper',
     body: 'Our paper <em>A framework for compressed weighted nonnegative matrix factorization</em> was published in <a href="https://scholar.google.com/citations?user=p8zrh5gAAAAJ&hl=en">IEEE Transactions on Signal Processing</a>.',
@@ -27,7 +37,7 @@ export const news: NewsItem[] = [
   {
     date: 'Feb 2024',
     tag: 'news',
-    body: 'Joined <a href="https://expleogroup.com/">Expleo Group</a> as a Senior ML/AI Engineer in Mérignac, France.',
+    body: 'Joined <a href="https://expleogroup.com/">Expleo Group</a> as an ML/AI Engineer in Mérignac, France.',
   },
   {
     date: 'Jul 2022',

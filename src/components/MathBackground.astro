@@ -80,7 +80,22 @@ for (let i = cells.length - 1; i > 0; i--) {
 const cellW = 680 / COLS; // 170
 const cellH = 480 / ROWS; // 120
 
-const renderedEqs = equations.map((e, i) => {
+/* Only a handful of equations are rendered so the backdrop reads as a
+   whisper rather than wallpaper. Cells are still drawn from the full
+   shuffled grid, so the survivors stay well spread out. */
+const SHOWN = new Set([
+  'eq-euler',
+  'eq-fourier',
+  'eq-bayes',
+  'eq-schrodinger',
+  'eq-basel',
+  'eq-bigo',
+  'eq-cauchy',
+  'eq-map',
+]);
+
+const renderedEqs = equations.filter((e) => SHOWN.has(e.id)).map((e) => {
+  const i = equations.indexOf(e);
   const [row, col] = cells[i];
   // Jitter: ±35% of cell dimensions, biased toward cell top-left
   const jitterX = (rng() - 0.5) * cellW * 0.6;
@@ -114,12 +129,11 @@ const renderedEqs = equations.map((e, i) => {
       <!-- Major grid — slightly heavier every 220 units (5 minor cells) -->
       <pattern id="gridMajor" width="220" height="220" patternUnits="userSpaceOnUse">
         <path d="M 220 0 L 0 0 0 220" fill="none" stroke="currentColor"
-              stroke-width="0.55" opacity="0.22" />
+              stroke-width="0.55" opacity="0.14" />
       </pattern>
     </defs>
 
-    <!-- Grid layers -->
-    <rect width="680" height="480" fill="url(#gridMinor)" />
+    <!-- Grid layer: major lines only; the fine graph-paper grid was too busy -->
     <rect width="680" height="480" fill="url(#gridMajor)" />
 
     <!-- One ghost ∇ as a single focal anchor, very faint -->
