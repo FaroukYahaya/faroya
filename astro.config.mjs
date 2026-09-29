@@ -3,14 +3,19 @@ import mdx from '@astrojs/mdx';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
+import cloudflare from "@astrojs/cloudflare";
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://fyahaya.com',
   trailingSlash: 'ignore',
+
   build: {
     format: 'directory',
   },
+
   integrations: [mdx()],
+
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],
@@ -24,6 +29,7 @@ export default defineConfig({
       wrap: true,
     },
   },
+
   // Bind dev server to IPv4 loopback explicitly. On some Windows setups Vite
   // binds only to IPv6 ([::1]) which causes `localhost` to fail silently in
   // browsers that prefer IPv4.
@@ -31,4 +37,6 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4321,
   },
+
+  adapter: cloudflare()
 });
